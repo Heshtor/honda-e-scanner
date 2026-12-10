@@ -3,7 +3,6 @@ package cz.helicode.hondaescanner.data.demo
 import cz.helicode.hondaescanner.model.ChargingConnection
 import cz.helicode.hondaescanner.model.SohTestState
 import cz.helicode.hondaescanner.model.VehicleTelemetry
-import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -19,10 +18,12 @@ class DemoSimulator {
 
     private var tickCounter = 0
     private var simulatedDistanceKm = 0.0
+    private var sohSimulatedDistanceKm = 0.0
 
     fun reset(): VehicleTelemetry {
         tickCounter = 0
         simulatedDistanceKm = 0.0
+        sohSimulatedDistanceKm = 0.0
 
         val cells = List(96) { idx ->
             when (idx) {
@@ -38,14 +39,19 @@ class DemoSimulator {
             odo = 15000,
             rangeFromDash = 142,
             soc = 76.50,
+            socBms = 77.45,
             socMin = 78.20,
             socMax = 78.70,
             socDelta = 0.50,
             soh = 93.40,
             usableEnergyKwh = 20.4,
             powerKw = 0.35,
+            maxDischargeKw = 148.6,
+            maxRegenKw = 68.4,
             amp = 0.95,
             volt = 368.4,
+            dcLinkVolt = 368.4,
+            obcAcVolt = null,
             instantConsumption = 0.0,
             cellVoltages = cells,
             cellMinV = 3.834,
@@ -59,16 +65,24 @@ class DemoSimulator {
             batTempMax = 20.6,
             batTemp = 20.2,
             batTempSpread = 0.8,
+            batCoolantTemp = 19.6,
             ambientTemp = 21,
-            auxBat = 14.3,
-            speedGps = 0.0,
-            speedCan = 0,
+            cabinTemp = 22,
+            motorTemp = 28,
+            invTemp = 24,
+            obcTempA = 22,
+            obcTempB = 22,
+            dcPinTemp = 21,
+            acPinTemp = 20,
+            auxBat = 14.38,
+            hasBmsAuxBat = true,
+            auxBatAmp = -0.45,
+            auxBatSoc = 86,
+            speedCan = 0.0,
             motorRpm = 0,
+            motorTorqueNm = 0.0,
             chargingConnection = ChargingConnection.NC,
-            isCharging = false,
-            lat = String.format(Locale.ENGLISH, "%.7f", 35.6653),
-            lon = String.format(Locale.ENGLISH, "%.7f", 139.7214),
-            elevation = 25.0
+            isCharging = false
         )
     }
 
@@ -93,13 +107,13 @@ class DemoSimulator {
                 targetSpeed = (52.0 * progress * (0.95 + Random.nextDouble() * 0.1)).roundToInt().toDouble()
                 targetPower = 12.0 + (16.0 * sin(progress * PI)) + (Random.nextDouble() * 2.5)
                 targetVolt = 365.2 - (progress * 1.5) + (Random.nextDouble() * 0.4)
-                motorRpm = (targetSpeed * 50).toInt()
+                motorRpm = (targetSpeed * 81.7).roundToInt()
             }
             cycleTick < 40 -> {
                 targetSpeed = 50.0 + (sin(cycleTick * 0.5) * 3.5) + ((Random.nextDouble() - 0.5) * 1.5)
                 targetPower = 6.5 + (sin(cycleTick * 0.4) * 2.5) + (Random.nextDouble() * 1.2)
                 targetVolt = 367.2 + (Random.nextDouble() * 0.4)
-                motorRpm = (targetSpeed * 50).toInt()
+                motorRpm = (targetSpeed * 81.7).roundToInt()
             }
             cycleTick < 54 -> {
                 val regenProgress = (cycleTick - 40) / 14.0
@@ -111,7 +125,7 @@ class DemoSimulator {
                     targetPower = 0.35
                     targetVolt = 368.4
                 }
-                motorRpm = (targetSpeed * 50).toInt()
+                motorRpm = (targetSpeed * 81.7).roundToInt()
             }
             else -> {
                 targetSpeed = 0.0
@@ -164,20 +178,30 @@ class DemoSimulator {
         val batTempSpread = ((batTempMax - batTempMin) * 10.0).roundToInt() / 10.0
         val batTempAvg = (((batTempMin + batTempMax) / 2.0) * 10.0).roundToInt() / 10.0
 
-        val auxBat = ((14.2 + sin(tickCounter * 0.1) * 0.15 + Random.nextDouble() * 0.05) * 10.0).roundToInt() / 10.0
-        val simLat = 35.6653 + (sin(tickCounter * 0.03) * 0.00035)
-        val simLon = 139.7214 + (cos(tickCounter * 0.03) * 0.00035)
-        val elevation = (25.0 + sin(tickCounter * 0.08) * 3.0).roundToInt().toDouble()
+        val auxBat = ((14.34 + sin(tickCounter * 0.1) * 0.08 + Random.nextDouble() * 0.03) * 100.0).roundToInt() / 100.0
+        val auxBatAmp = -(((0.45 + sin(tickCounter * 0.15) * 0.25) * 100.0).roundToInt() / 100.0)
+        val motorTemp = (28 + (sin(tickCounter * 0.05) * 3.0)).roundToInt()
+        val invTemp = (24 + (if (abs(power) > 10.0) 6 else 1) + (sin(tickCounter * 0.08) * 2.0)).roundToInt()
 
         val instantConsumption = if (speed > 2.0) (power / speed) * 100.0 else 0.0
+        val motorTorqueNm = if (motorRpm > 50) {
+            val omega = (2.0 * PI * motorRpm) / 60.0
+            val mechWatts = (power - 0.35) * 940.0
+            ((mechWatts / omega) * 10.0).roundToInt() / 10.0
+        } else 0.0
+        val batCoolantTemp = ((batTempAvg - 0.6) * 10.0).roundToInt() / 10.0
 
         return current.copy(
             odo = odo,
-            speedGps = speed,
-            speedCan = speed.roundToInt(),
+            speedCan = speed,
             motorRpm = motorRpm,
+            motorTorqueNm = motorTorqueNm,
             powerKw = power,
+            maxDischargeKw = 148.6,
+            maxRegenKw = 68.4,
             volt = volt,
+            dcLinkVolt = volt,
+            obcAcVolt = null,
             amp = amp,
             instantConsumption = instantConsumption,
             cellVoltages = cells,
@@ -192,10 +216,18 @@ class DemoSimulator {
             batTempMax = batTempMax,
             batTemp = batTempAvg,
             batTempSpread = batTempSpread,
+            batCoolantTemp = batCoolantTemp,
+            cabinTemp = 22,
+            motorTemp = motorTemp,
+            invTemp = invTemp,
+            obcTempA = 22,
+            obcTempB = 22,
+            dcPinTemp = 21,
+            acPinTemp = 20,
             auxBat = auxBat,
-            lat = String.format(Locale.ENGLISH, "%.7f", simLat),
-            lon = String.format(Locale.ENGLISH, "%.7f", simLon),
-            elevation = elevation
+            hasBmsAuxBat = true,
+            auxBatAmp = auxBatAmp,
+            auxBatSoc = 86
         )
     }
 
@@ -205,6 +237,9 @@ class DemoSimulator {
         elapsedMs: Long
     ): Pair<VehicleTelemetry, SohTestState> {
         tickCounter++
+        if (sohState.sampleCount == 0) {
+            sohSimulatedDistanceKm = 0.0
+        }
         val currentAmp = if ((sohState.sampleCount % 20) >= 16) {
             -(45.0 + Random.nextDouble() * 25.0)
         } else {
@@ -219,23 +254,29 @@ class DemoSimulator {
         val dischargeKwh = sohState.totalDischargeKwh + if (deltaKwh > 0) deltaKwh else 0.0
         val regenKwh = sohState.totalRegenKwh + if (deltaKwh < 0) abs(deltaKwh) else 0.0
         val samples = sohState.sampleCount + 1
-        val gpsDist = sohState.gpsDistanceKm + 0.035
+        sohSimulatedDistanceKm += 0.035
 
-        val odo = sohState.startOdo + gpsDist.roundToInt()
+        val odo = sohState.startOdo + sohSimulatedDistanceKm.roundToInt()
         val speed = 125.0 + Random.nextDouble() * 12.0
         val deltaSocPct = (netKwh / 26.39) * 100.0
         val soc = max(10.0, ((sohState.startSoc - deltaSocPct) * 100.0).roundToInt() / 100.0)
         val instantConsumption = (power / speed) * 100.0
 
+        val motorRpm = (speed * 81.7).roundToInt()
+        val omega = (2.0 * PI * motorRpm) / 60.0
+        val motorTorqueNm = (((power - 0.35) * 940.0 / omega) * 10.0).roundToInt() / 10.0
+
         val updatedTelemetry = telemetry.copy(
             volt = volt,
+            dcLinkVolt = volt,
             amp = currentAmp,
             powerKw = power,
             odo = odo,
-            speedGps = speed,
-            speedCan = speed.roundToInt(),
-            motorRpm = (speed * 50).toInt(),
+            speedCan = speed,
+            motorRpm = motorRpm,
+            motorTorqueNm = motorTorqueNm,
             soc = soc,
+            socBms = ((soc + 0.95) * 100.0).roundToInt() / 100.0,
             instantConsumption = instantConsumption
         )
 
@@ -244,8 +285,7 @@ class DemoSimulator {
             sampleCount = samples,
             totalNetEnergyKwh = netKwh,
             totalDischargeKwh = dischargeKwh,
-            totalRegenKwh = regenKwh,
-            gpsDistanceKm = gpsDist
+            totalRegenKwh = regenKwh
         )
 
         return updatedTelemetry to updatedSoh

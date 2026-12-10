@@ -17,7 +17,9 @@ object CanProtocol {
     const val CELLS_V_ID = "622028"
     const val BAT_MODULE_TEMPS_ID = "62202C"
     const val BATTEMP_ID = "62202A"
-    const val MOTOR_RPM_ID = "622001"
+    const val MOTOR_TEMP_ID = "622114"
+    const val MOTOR_INV_ID = "622116"
+    const val IBS_12V_ID = "622681"
 
     val CONNECTION_COMMANDS = listOf(
         "ATWS",
@@ -51,23 +53,36 @@ object CanProtocol {
         "227022", // ODO / Odometer in km
         "22702A", // Instrument cluster dashboard range in km
 
-        // 2. BMS / TRACTION BATTERY (ECU 15)
+        // 2. OBC / BMS GATEWAY (ECU 15)
         "ATSHDA15F1",
         "ATFCSH18DA15F1",
         "ATCRA18DAF115",
-        "222021", // SOH (%), Pack Voltage (V), Current (A), Power (kW)
-        "222029", // SOC (%), Charging status (AC/DC)
+        "222021", // SOH/Capacity (Ah), BMS SoC (%), Power (kW), Max Discharge/Regen (kW), OBC AC/DC-link (V), OBC & Pin Temps
+        "222029", // Display SOC (%), Cell SOC min/max, Charging status (AC/DC), Vehicle speed (km/h)
 
-        // 3. POWERTRAIN / VCU / MOTOR (ECU 01)
+        // 3. BMS / TRACTION BATTERY (ECU 01)
         "ATSHDA01F1",
         "ATFCSH18DA01F1",
         "ATCRA18DAF101",
         "222028", // 96 individual cell voltages (0.0002 V/bit)
-        "22202C", // 6 battery module temperatures (°C)
-        "22202A", // Traction battery telemetry / temperatures on ECU 01
+        "22202C", // 6 battery module temperatures & battery coolant temperature (°C)
+        "22202A", // Pack Voltage (0.05 V), Current (0.02 A), Motor RPM & Torque, Power Limits, Cabin Temp, BMS 12V Voltage
 
-        // 4. 12V AUXILIARY BATTERY
-        "ATRV"    // 12V auxiliary system voltage
+        // 4. MCU / MOTOR & INVERTER (ECU 02)
+        "ATSHDA02F1",
+        "ATFCSH18DA02F1",
+        "ATCRA18DAF102",
+        "222114", // Electric motor temperature (°C)
+        "222116", // Electric motor RPM, real drive gear (P/D/R/N), & Inverter IGBT temperatures (°C)
+
+        // 5. BCM / 12V IBS SENSOR (ECU 07)
+        "ATSHDA07F1",
+        "ATFCSH18DA07F1",
+        "ATCRA18DAF107",
+        "222681", // 12V IBS state of charge (%), current (A), voltage (V)
+
+        // 6. 12V AUXILIARY BATTERY FALLBACK
+        "ATRV"    // Adapter pin 12V system voltage fallback
     )
 
     val ECU_60_HEADER_COMMANDS = listOf(
@@ -86,5 +101,17 @@ object CanProtocol {
         "ATSHDA01F1",
         "ATFCSH18DA01F1",
         "ATCRA18DAF101"
+    )
+
+    val ECU_02_HEADER_COMMANDS = listOf(
+        "ATSHDA02F1",
+        "ATFCSH18DA02F1",
+        "ATCRA18DAF102"
+    )
+
+    val ECU_07_HEADER_COMMANDS = listOf(
+        "ATSHDA07F1",
+        "ATFCSH18DA07F1",
+        "ATCRA18DAF107"
     )
 }

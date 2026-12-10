@@ -41,6 +41,7 @@
     <!-- Card 1: Battery & Range -->
     <string name="battery_and_range">Baterie a dojezd</string>
     <string name="soc_dash_title">Nabití baterie (SoC)</string>
+    <string name="soc_bms_title">Nabití baterie BMS (SoC)</string>
     <string name="soc_cells_title">Nabití článků (min / max)</string>
     <string name="soc_delta_title">Rozdíl nabití článků (Δ)</string>
     <string name="cell_voltage_title">Napětí článků (min / max)</string>
@@ -57,10 +58,13 @@
     <string name="charging_dc">Rychlonabíjení DC (CCS stojan)</string>
     <string name="charge_power_title">Vstup nabíjení (do baterie)</string>
     <string name="power_instant_title">Okamžitý výkon</string>
-    <string name="consumption_instant_title">Okamžitá spotřeba (GPS)</string>
+    <string name="consumption_instant_title">Okamžitá spotřeba</string>
+    <string name="max_power_limits_title">Max. výkon (vybíjení / rekuperace)</string>
     <string name="battery_current_title">Proud trakční baterie</string>
     <string name="battery_voltage_title">Napětí trakční baterie</string>
     <string name="battery_voltage_format">%1$.1f V (%2$.2f V/čl.)</string>
+    <string name="obc_dc_link_title">Napětí DC-link (OBC)</string>
+    <string name="obc_ac_volt_title">Vstupní napětí AC (OBC)</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_overview">Přehled</string>
@@ -98,7 +102,7 @@
     <string name="soh_test_samples_title">Počet vzorků</string>
     <string name="soh_test_live_energy_title">Čistá spotřebovaná energie</string>
     <string name="soh_test_live_deltasoc_title">Úbytek nabití (Δ SoC)</string>
-    <string name="soh_test_live_distance_title">Ujetá vzdálenost (GPS / ODO)</string>
+    <string name="soh_test_live_distance_title">Ujetá vzdálenost (ODO)</string>
     <string name="soh_test_power_title">Okamžitý výkon</string>
     <string name="soh_test_discharge_regen_title">Vybito / Rekuperováno</string>
     <string name="soh_test_status_finalizing">Vyhodnocuji a dokončuji test…</string>
@@ -109,7 +113,7 @@
     <string name="soh_test_result_cnetto_title">Využitelná netto kapacita</string>
     <string name="soh_test_result_deltasoc_title">Úbytek nabití (Δ SoC)</string>
     <string name="soh_test_result_energy_title">Čistá spotřebovaná energie</string>
-    <string name="soh_test_result_distance_title">Ujetá vzdálenost (GPS / ODO)</string>
+    <string name="soh_test_result_distance_title">Ujetá vzdálenost (ODO)</string>
     <string name="soh_test_result_consumption_title">Průměrná spotřeba za test</string>
     <string name="soh_test_result_duration_title">Doba trvání testu</string>
     <string name="soh_test_locked_toast">Měření SoH je aktivní. Pro přepnutí záložky nejprve ukončete test.</string>
@@ -121,17 +125,23 @@
     <string name="bat_temp_title">Teplota trakční baterie</string>
     <string name="bat_temp_range_title">Rozsah teplot (min / max)</string>
     <string name="bat_temp_delta_title">Rozptyl teplot baterie (Δ)</string>
+    <string name="bat_coolant_temp_title">Teplota chladicí kapaliny baterie</string>
     <string name="amb_temp">Venkovní teplota okolí</string>
+    <string name="cabin_temp_title">Teplota uvnitř kabiny</string>
+    <string name="motor_temp_title">Teplota elektromotoru</string>
+    <string name="inverter_temp_title">Teplota měniče</string>
+    <string name="obc_temp_title">Teplota palubní nabíječky (A / B)</string>
+    <string name="charging_pin_temp_title">Teplota nabíjecího pinu (DC / AC)</string>
     <string name="aux_bat">12V palubní akumulátor</string>
+    <string name="aux_bat_ibs_title">Nabití 12V baterie (IBS)</string>
 
     <!-- Card 4: Vehicle Info & Drive -->
     <string name="vehicle_info">Informace o vozidle a jízda</string>
     <string name="odo">Tachometr (ODO)</string>
-    <string name="speed">Rychlost vozidla (GPS)</string>
+    <string name="speed">Rychlost vozidla</string>
     <string name="motor_rpm">Otáčky elektromotoru</string>
-    <string name="gear_direction">Jízdní režim (GPS)</string>
-    <string name="location_phone_title">GPS souřadnice telefonu</string>
-    <string name="height_phone_title">Nadmořská výška (GPS)</string>
+    <string name="motor_torque_title">Točivý moment elektromotoru</string>
+    <string name="gear_direction">Jízdní režim</string>
     <string name="vin">VIN kód vozidla</string>
 
     <string name="channel_name">Stav baterie a diagnostika</string>
@@ -148,16 +158,17 @@
     <string name="gear_reverse">R</string>
     <string name="gear_neutral">N</string>
     <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100km</string>
-    <string name="aux_bat_charging">%.1f V (Dobíjí)</string>
-    <string name="aux_bat_ok">%.1f V (OK)</string>
-    <string name="aux_bat_low">%.1f V (Nízké!)</string>
-    <string name="soh_test_cnetto_format">%.2f kWh (nominál 28.5 kWh)</string>
+    <string name="aux_bat_charging">%.2f V (Dobíjí)</string>
+    <string name="aux_bat_ok">%.2f V (OK)</string>
+    <string name="aux_bat_low">%.2f V (Nízké!)</string>
+    <string name="soh_test_cnetto_format">%.2f kWh\n(nominál 28.5 kWh)</string>
     <string name="soh_test_samples_format">%1$02d:%2$02d:%3$02d (%4$d vzorků)</string>
 
     <!-- Placeholders -->
     <string name="dash_placeholder">---</string>
     <string name="speed_unit_placeholder">--- km/h</string>
     <string name="motor_rpm_placeholder">--- RPM</string>
+    <string name="motor_torque_placeholder" tools:ignore="TypographyDashes">--- Nm</string>
     <string name="gear_placeholder">---</string>
     <string name="temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="temp_range_placeholder" tools:ignore="TypographyDashes">--- °C / --- °C</string>
@@ -169,6 +180,7 @@
     <string name="soh_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- Ah)</string>
     <string name="remaining_energy_placeholder" tools:ignore="TypographyDashes">--- kWh</string>
     <string name="kw_placeholder" tools:ignore="TypographyDashes">--- kW</string>
+    <string name="kw_range_placeholder" tools:ignore="TypographyDashes">--- kW / --- kW</string>
     <string name="live_power_placeholder" tools:ignore="TypographyDashes">--- kW (--- A, --- V)</string>
     <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
     <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
@@ -176,8 +188,8 @@
     <string name="soh_test_live_time_placeholder">00:00:00</string>
     <string name="soh_test_live_samples_placeholder">0</string>
     <string name="soh_test_live_deltasoc_placeholder" tools:ignore="TypographyDashes">0.00 %</string>
-    <string name="soh_test_live_distance_placeholder" tools:ignore="TypographyDashes">0.0 km / 0 km</string>
-    <string name="soh_test_result_distance_placeholder" tools:ignore="TypographyDashes">--- km / --- km\n(--- km → --- km)</string>
+    <string name="soh_test_live_distance_placeholder" tools:ignore="TypographyDashes">0 km</string>
+    <string name="soh_test_result_distance_placeholder" tools:ignore="TypographyDashes">--- km\n(--- km → --- km)</string>
     <string name="soh_test_result_deltasoc_placeholder" formatted="false" tools:ignore="TypographyDashes">--- %\n(--- % → --- %)</string>
     <string name="amp_placeholder" tools:ignore="TypographyDashes">--- A</string>
     <string name="volt_placeholder" tools:ignore="TypographyDashes">--- V</string>
@@ -186,8 +198,8 @@
     <string name="cell_delta_placeholder" tools:ignore="TypographyDashes">--- mV</string>
     <string name="ambient_temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="aux_bat_placeholder" tools:ignore="TypographyDashes">--- V (---)</string>
+    <string name="aux_bat_ibs_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- A)</string>
     <string name="odo_placeholder" tools:ignore="TypographyDashes">--- km</string>
-    <string name="elevation_placeholder" tools:ignore="TypographyDashes">--- m</string>
     <string name="discharge_regen_placeholder" tools:ignore="TypographyDashes">--- kWh / --- kWh</string>
     <!-- About & Credits -->
     <string name="settings_about_title">ℹ️ O aplikaci</string>

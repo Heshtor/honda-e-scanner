@@ -1,5 +1,6 @@
 package cz.helicode.hondaescanner.ui.screens
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import java.util.Locale
 @Composable
 fun SohTestTab(
     uiState: ScannerUiState,
+    scrollState: ScrollState = rememberScrollState(),
     onToggleSohTest: () -> Unit
 ) {
     val colors = HondaTheme.colors
@@ -41,7 +43,7 @@ fun SohTestTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -99,7 +101,7 @@ fun SohTestTab(
                 val canDeltaKm = if (effectiveOdo > 0 && s.startOdo > 0 && effectiveOdo >= s.startOdo) {
                     effectiveOdo - s.startOdo
                 } else 0
-                val distanceStr = String.format(Locale.ENGLISH, "%.1f km / %d km", s.gpsDistanceKm, canDeltaKm)
+                val distanceStr = String.format(Locale.ENGLISH, "%d km", canDeltaKm)
 
                 val powerStr = if (t.volt > 0) {
                     String.format(Locale.ENGLISH, "%+.2f kW (%.1f A, %.1f V)", t.powerKw, t.amp, t.volt)
@@ -167,17 +169,17 @@ fun SohTestTab(
                     result.startOdo > 0 && result.stopOdo >= result.startOdo ->
                         String.format(
                             Locale.ENGLISH,
-                            "%.1f km / %d km\n(%d km → %d km)",
-                            result.gpsDistanceKm, result.canDeltaKm, result.startOdo, result.stopOdo
+                            "%d km\n(%d km → %d km)",
+                            result.canDeltaKm, result.startOdo, result.stopOdo
                         )
                     result.startOdo > 0 ->
                         String.format(
                             Locale.ENGLISH,
-                            "%.1f km / %d km\n(%d km)",
-                            result.gpsDistanceKm, result.canDeltaKm, result.startOdo
+                            "%d km\n(%d km)",
+                            result.canDeltaKm, result.startOdo
                         )
                     else ->
-                        String.format(Locale.ENGLISH, "%.1f km / %d km", result.gpsDistanceKm, result.canDeltaKm)
+                        String.format(Locale.ENGLISH, "%d km", result.canDeltaKm)
                 }
                 val consumptionStr = result.avgConsumptionKwh100km?.let {
                     String.format(Locale.ENGLISH, "%.2f kWh/100 km", it)

@@ -41,13 +41,14 @@
     <!-- Card 1: Battery & Range -->
     <string name="battery_and_range">Battery and Range</string>
     <string name="soc_dash_title">Battery charge (SoC)</string>
+    <string name="soc_bms_title">BMS battery charge (SoC)</string>
     <string name="soc_cells_title">Cell charge (min / max)</string>
     <string name="soc_delta_title">Cell charge difference (Δ)</string>
     <string name="cell_voltage_title">Cell voltage (min / max)</string>
     <string name="cell_delta_title">Cell voltage difference (Δ)</string>
     <string name="soh">Battery health (SoH)</string>
     <string name="remaining_energy">Usable net energy</string>
-    <string name="range_dash_title">Range (cluster display)</string>
+    <string name="range_dash_title">Range (dashboard display)</string>
 
     <!-- Card 2: Power & Charging -->
     <string name="power_and_charging">Power and Charging</string>
@@ -57,10 +58,13 @@
     <string name="charging_dc">DC Fast Charging (CCS station)</string>
     <string name="charge_power_title">Charge input (into battery)</string>
     <string name="power_instant_title">Instant power</string>
-    <string name="consumption_instant_title">Instant consumption (GPS)</string>
+    <string name="consumption_instant_title">Instant consumption</string>
+    <string name="max_power_limits_title">Max power (discharge / regen)</string>
     <string name="battery_current_title">Traction battery current</string>
     <string name="battery_voltage_title">Traction battery voltage</string>
     <string name="battery_voltage_format">%1$.1f V (%2$.2f V/cell)</string>
+    <string name="obc_dc_link_title">OBC DC-link voltage</string>
+    <string name="obc_ac_volt_title">OBC AC mains voltage</string>
 
     <!-- Navigation Tabs -->
     <string name="tab_overview">Overview</string>
@@ -98,7 +102,7 @@
     <string name="soh_test_samples_title">Sample count</string>
     <string name="soh_test_live_energy_title">Net Energy Consumed</string>
     <string name="soh_test_live_deltasoc_title">Charge decrease (Δ SoC)</string>
-    <string name="soh_test_live_distance_title">Distance driven (GPS / ODO)</string>
+    <string name="soh_test_live_distance_title">Distance driven (ODO)</string>
     <string name="soh_test_power_title">Instant power</string>
     <string name="soh_test_discharge_regen_title">Discharged / Regenerated</string>
     <string name="soh_test_status_finalizing">Finalizing and evaluating test…</string>
@@ -109,7 +113,7 @@
     <string name="soh_test_result_cnetto_title">Usable net capacity</string>
     <string name="soh_test_result_deltasoc_title">Charge decrease (Δ SoC)</string>
     <string name="soh_test_result_energy_title">Net energy consumed</string>
-    <string name="soh_test_result_distance_title">Distance driven (GPS / ODO)</string>
+    <string name="soh_test_result_distance_title">Distance driven (ODO)</string>
     <string name="soh_test_result_consumption_title">Average consumption during test</string>
     <string name="soh_test_result_duration_title">Test duration</string>
     <string name="soh_test_locked_toast">SoH measurement is active. Stop test before switching tabs.</string>
@@ -121,17 +125,23 @@
     <string name="bat_temp_title">Traction battery temperature</string>
     <string name="bat_temp_range_title">Temperature range (min / max)</string>
     <string name="bat_temp_delta_title">Battery temperature spread (Δ)</string>
+    <string name="bat_coolant_temp_title">Battery coolant temperature</string>
     <string name="amb_temp">Ambient temperature</string>
+    <string name="cabin_temp_title">Cabin temperature</string>
+    <string name="motor_temp_title">Electric motor temperature</string>
+    <string name="inverter_temp_title">Inverter temperature</string>
+    <string name="obc_temp_title">Onboard charger temp (A / B)</string>
+    <string name="charging_pin_temp_title">Charging pin temp (DC / AC)</string>
     <string name="aux_bat">12V auxiliary battery</string>
+    <string name="aux_bat_ibs_title">12V battery charge (IBS)</string>
 
     <!-- Card 4: Vehicle Info & Drive -->
     <string name="vehicle_info">Vehicle info and drive</string>
     <string name="odo">Odometer (ODO)</string>
-    <string name="speed">Vehicle speed (GPS)</string>
+    <string name="speed">Vehicle speed</string>
     <string name="motor_rpm">Electric motor RPM</string>
-    <string name="gear_direction">Drive mode (GPS)</string>
-    <string name="location_phone_title">Phone GPS coordinates</string>
-    <string name="height_phone_title">Altitude (GPS)</string>
+    <string name="motor_torque_title">Electric motor torque</string>
+    <string name="gear_direction">Drive mode</string>
     <string name="vin">Vehicle VIN code</string>
 
     <string name="channel_name">Battery &amp; Vehicle Status</string>
@@ -148,16 +158,17 @@
     <string name="gear_reverse">R</string>
     <string name="gear_neutral">N</string>
     <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100km</string>
-    <string name="aux_bat_charging">%.1f V (Charging)</string>
-    <string name="aux_bat_ok">%.1f V (OK)</string>
-    <string name="aux_bat_low">%.1f V (Low!)</string>
-    <string name="soh_test_cnetto_format">%.2f kWh (nominal 28.5 kWh)</string>
+    <string name="aux_bat_charging">%.2f V (Charging)</string>
+    <string name="aux_bat_ok">%.2f V (OK)</string>
+    <string name="aux_bat_low">%.2f V (Low!)</string>
+    <string name="soh_test_cnetto_format">%.2f kWh\n(nominal 28.5 kWh)</string>
     <string name="soh_test_samples_format">%1$02d:%2$02d:%3$02d (%4$d samples)</string>
 
     <!-- Placeholders -->
     <string name="dash_placeholder">---</string>
     <string name="speed_unit_placeholder">--- km/h</string>
     <string name="motor_rpm_placeholder">--- RPM</string>
+    <string name="motor_torque_placeholder" tools:ignore="TypographyDashes">--- Nm</string>
     <string name="gear_placeholder">---</string>
     <string name="temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="temp_range_placeholder" tools:ignore="TypographyDashes">--- °C / --- °C</string>
@@ -169,6 +180,7 @@
     <string name="soh_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- Ah)</string>
     <string name="remaining_energy_placeholder" tools:ignore="TypographyDashes">--- kWh</string>
     <string name="kw_placeholder" tools:ignore="TypographyDashes">--- kW</string>
+    <string name="kw_range_placeholder" tools:ignore="TypographyDashes">--- kW / --- kW</string>
     <string name="live_power_placeholder" tools:ignore="TypographyDashes">--- kW (--- A, --- V)</string>
     <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
     <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
@@ -176,8 +188,8 @@
     <string name="soh_test_live_time_placeholder">00:00:00</string>
     <string name="soh_test_live_samples_placeholder">0</string>
     <string name="soh_test_live_deltasoc_placeholder" tools:ignore="TypographyDashes">0.00 %</string>
-    <string name="soh_test_live_distance_placeholder" tools:ignore="TypographyDashes">0.0 km / 0 km</string>
-    <string name="soh_test_result_distance_placeholder" tools:ignore="TypographyDashes">--- km / --- km\n(--- km → --- km)</string>
+    <string name="soh_test_live_distance_placeholder" tools:ignore="TypographyDashes">0 km</string>
+    <string name="soh_test_result_distance_placeholder" tools:ignore="TypographyDashes">--- km\n(--- km → --- km)</string>
     <string name="soh_test_result_deltasoc_placeholder" formatted="false" tools:ignore="TypographyDashes">--- %\n(--- % → --- %)</string>
     <string name="amp_placeholder" tools:ignore="TypographyDashes">--- A</string>
     <string name="volt_placeholder" tools:ignore="TypographyDashes">--- V</string>
@@ -186,8 +198,8 @@
     <string name="cell_delta_placeholder" tools:ignore="TypographyDashes">--- mV</string>
     <string name="ambient_temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="aux_bat_placeholder" tools:ignore="TypographyDashes">--- V (---)</string>
+    <string name="aux_bat_ibs_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- A)</string>
     <string name="odo_placeholder" tools:ignore="TypographyDashes">--- km</string>
-    <string name="elevation_placeholder" tools:ignore="TypographyDashes">--- m</string>
     <string name="discharge_regen_placeholder" tools:ignore="TypographyDashes">--- kWh / --- kWh</string>
     <!-- About & Credits -->
     <string name="settings_about_title">ℹ️ About Application</string>

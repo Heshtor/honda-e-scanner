@@ -82,6 +82,7 @@ data class CanLogInfo(
 
 data class VehicleTelemetry(
     val soc: Double = 0.0,
+    val socBms: Double? = null,
     val socMin: Double = 0.0,
     val socMax: Double = 0.0,
     val socDelta: Double = 0.0,
@@ -100,8 +101,12 @@ data class VehicleTelemetry(
     val chargingConnection: ChargingConnection = ChargingConnection.NC,
     val isCharging: Boolean = false,
     val powerKw: Double = 0.0,
+    val maxDischargeKw: Double? = null,
+    val maxRegenKw: Double? = null,
     val amp: Double = 0.0,
     val volt: Double = 0.0,
+    val dcLinkVolt: Double? = null,
+    val obcAcVolt: Double? = null,
     val instantConsumption: Double = 0.0,
 
     val moduleTemps: List<Double> = List(6) { 0.0 },
@@ -109,21 +114,29 @@ data class VehicleTelemetry(
     val batTempMin: Double = -100.0,
     val batTempMax: Double = -100.0,
     val batTempSpread: Double = 0.0,
-    val invTemp: Int = 0,
+    val batCoolantTemp: Double? = null,
     val ambientTemp: Int = -100,
+    val cabinTemp: Int? = null,
+    val motorTemp: Int? = null,
+    val invTemp: Int? = null,
+    val obcTempA: Int? = null,
+    val obcTempB: Int? = null,
+    val dcPinTemp: Int? = null,
+    val acPinTemp: Int? = null,
     val auxBat: Double = 0.0,
+    val hasBmsAuxBat: Boolean = false,
+    val auxBatAmp: Double? = null,
+    val auxBatSoc: Int? = null,
 
     val odo: Int = 0,
-    val speedGps: Double = 0.0,
-    val speedCan: Int = 0,
-    val motorRpm: Int = 0,
-    val lat: String = "",
-    val lon: String = "",
-    val elevation: Double = 0.0,
+    val speedCan: Double? = null,
+    val motorRpm: Int? = null,
+    val motorTorqueNm: Double? = null,
+    val driveGear: DriveGear = DriveGear.UNKNOWN,
     val vin: String = ""
 ) {
     val effectiveSpeed: Double
-        get() = if (speedCan > 0) speedCan.toDouble() else speedGps
+        get() = speedCan ?: 0.0
 
     val hasCellVoltageData: Boolean
         get() = cellVoltages.firstOrNull()?.let { it > 0.0 } == true || cellMinV > 0.0
@@ -133,10 +146,19 @@ data class VehicleTelemetry(
 
     fun computeGear(isActiveSession: Boolean): DriveGear {
         if (!isActiveSession) return DriveGear.UNKNOWN
+        if (driveGear != DriveGear.UNKNOWN) {
+            return if (driveGear == DriveGear.PARK && effectiveSpeed > 2.0) {
+                DriveGear.NEUTRAL
+            } else {
+                driveGear
+            }
+        }
+        val rpm = motorRpm
+        val spd = effectiveSpeed
         return when {
-            motorRpm > 50 || speedGps > 2.0 -> DriveGear.DRIVE
-            motorRpm < -50 -> DriveGear.REVERSE
-            speedGps <= 1.0 && kotlin.math.abs(motorRpm) < 20 -> DriveGear.PARK
+            rpm != null && rpm < -50 -> DriveGear.REVERSE
+            (rpm != null && rpm > 50) || spd > 2.0 -> DriveGear.DRIVE
+            spd <= 1.0 && (rpm == null || kotlin.math.abs(rpm) < 20) -> DriveGear.PARK
             else -> DriveGear.NEUTRAL
         }
     }
@@ -151,7 +173,6 @@ data class SohTestResult(
     val netEnergyKwh: Double,
     val dischargeKwh: Double,
     val regenKwh: Double,
-    val gpsDistanceKm: Double,
     val canDeltaKm: Int,
     val startOdo: Int,
     val stopOdo: Int,
@@ -173,7 +194,6 @@ data class SohTestState(
     val totalNetEnergyKwh: Double = 0.0,
     val totalDischargeKwh: Double = 0.0,
     val totalRegenKwh: Double = 0.0,
-    val gpsDistanceKm: Double = 0.0,
     val result: SohTestResult? = null
 )
 

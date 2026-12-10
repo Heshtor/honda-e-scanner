@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -48,7 +47,6 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -93,7 +91,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val app = application as HondaEApplication
     private val bluetoothClient = app.bluetoothClient
     private val settingsRepository = app.settingsRepository
-    private val locationTracker = app.locationTracker
     private val demoSimulator = DemoSimulator()
 
     private val _uiState = MutableStateFlow(
@@ -113,11 +110,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private var sessionInitialized = false
     private var connectionJob: Job? = null
     private var demoJob: Job? = null
-    private var locationJob: Job? = null
     private var retryEnabled = true
 
-    private var lastLocation: Location? = null
-    private var sohTestLastGpsLocation: Location? = null
     private var sohTestStartSysTimeMs: Long = 0L
     private var sohTestLastElapsedRealtimeMs: Long = 0L
     private var sohTestCycleCounter: Int = 0
@@ -151,8 +145,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             )
         }
 
-        startLocationTracking()
-
         if (startInDemo) {
             enableDemoMode()
         }
@@ -170,80 +162,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             it.copy(
                 logInfo = CanTrafficLogger.getLogInfo(app),
                 currentLanguage = settingsRepository.getCurrentLanguage()
-            )
-        }
-    }
-
-    fun startLocationTracking() {
-        locationJob?.cancel()
-        locationJob = viewModelScope.launch {
-            locationTracker.locationUpdates()
-                .catch { e -> Log.e(TAG, "Location flow error", e) }
-                .collect { location -> handleLocationUpdate(location) }
-        }
-    }
-
-    private fun handleLocationUpdate(location: Location) {
-        if (_uiState.value.isDemoMode) return
-
-        val lat = String.format(Locale.ENGLISH, "%.7f", location.latitude)
-        val lon = String.format(Locale.ENGLISH, "%.7f", location.longitude)
-        val elevation = if (location.hasAltitude()) {
-            (location.altitude * 10.0).roundToInt() / 10.0
-        } else {
-            _uiState.value.telemetry.elevation
-        }
-
-        var speedKmh = 0.0
-        if (location.hasSpeed()) {
-            speedKmh = location.speed * 3.6
-        } else {
-            val prev = lastLocation
-            if (prev != null) {
-                val dtMs = location.time - prev.time
-                if (dtMs in 401..9999) {
-                    val distMeters = prev.distanceTo(location)
-                    speedKmh = (distMeters / (dtMs / 1000.0)) * 3.6
-                }
-            }
-        }
-        lastLocation = location
-
-        val validSpeed = if (speedKmh in 0.0..219.9) {
-            (speedKmh * 10.0).roundToInt() / 10.0
-        } else {
-            _uiState.value.telemetry.speedGps
-        }
-
-        // Accumulate GPS distance during active SoH test
-        var addedDistanceKm = 0.0
-        if (_uiState.value.sohTest.isRunning) {
-            val prevSohLoc = sohTestLastGpsLocation
-            if (prevSohLoc != null) {
-                val d = prevSohLoc.distanceTo(location)
-                if (d > 1.0f && d < 600.0f && location.accuracy < 60.0f) {
-                    addedDistanceKm = d / 1000.0
-                }
-            }
-            sohTestLastGpsLocation = location
-        }
-
-        _uiState.update { state ->
-            val currentPower = state.telemetry.powerKw
-            val effectiveSpeed = if (state.telemetry.speedCan > 0) state.telemetry.speedCan.toDouble() else validSpeed
-            val instantConsumption = if (effectiveSpeed > 2.0) (currentPower / effectiveSpeed) * 100.0 else 0.0
-
-            state.copy(
-                telemetry = state.telemetry.copy(
-                    lat = lat,
-                    lon = lon,
-                    elevation = elevation,
-                    speedGps = validSpeed,
-                    instantConsumption = instantConsumption
-                ),
-                sohTest = if (addedDistanceKm > 0.0) {
-                    state.sohTest.copy(gpsDistanceKm = state.sohTest.gpsDistanceKm + addedDistanceKm)
-                } else state.sohTest
             )
         }
     }
@@ -367,9 +285,31 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     CanTrafficLogger.logInfo(
                         String.format(
                             Locale.ENGLISH,
-                            "ODO=%dkm, SoC=%.1f%%, kW=%.2f, Volt=%.1fV, Amp=%.2fA, Range=%dkm, Cells min/max=%d/%dmV (Δ%dmV), InvTemp=%d°C, RPM=%d, Gear=%s",
-                            t.odo, t.soc, t.powerKw, t.volt, t.amp, t.rangeFromDash,
-                            t.cellMinMv, t.cellMaxMv, t.cellDeltaMv, t.invTemp, t.motorRpm, gearName
+                            "ODO=%dkm, SoC=%.1f%% (BMS=%s%%), kW=%.2f (MaxDis/Reg=%s/%skW), Volt=%.2fV, DC-Link=%sV, AC-In=%sV, Amp=%.2fA, Range=%dkm, Speed=%skm/h, RPM=%s, Torque=%sNm, Gear=%s, BatCoolant=%s°C, Cabin=%s°C, Motor=%s°C, Inv=%s°C, OBC=%s/%s°C, Pin(DC/AC)=%s/%s°C, 12V=%.2fV (%s%%, %sA)",
+                            t.odo, t.soc,
+                            t.socBms?.let { String.format(Locale.ENGLISH, "%.2f", it) } ?: "-",
+                            t.powerKw,
+                            t.maxDischargeKw?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.maxRegenKw?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.volt,
+                            t.dcLinkVolt?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.obcAcVolt?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.amp, t.rangeFromDash,
+                            t.speedCan?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.motorRpm?.toString() ?: "-",
+                            t.motorTorqueNm?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            gearName,
+                            t.batCoolantTemp?.let { String.format(Locale.ENGLISH, "%.1f", it) } ?: "-",
+                            t.cabinTemp?.toString() ?: "-",
+                            t.motorTemp?.toString() ?: "-",
+                            t.invTemp?.toString() ?: "-",
+                            t.obcTempA?.toString() ?: "-",
+                            t.obcTempB?.toString() ?: "-",
+                            t.dcPinTemp?.toString() ?: "-",
+                            t.acPinTemp?.toString() ?: "-",
+                            t.auxBat,
+                            t.auxBatSoc?.toString() ?: "-",
+                            t.auxBatAmp?.let { String.format(Locale.ENGLISH, "%.2f", it) } ?: "-"
                         )
                     )
 
@@ -461,8 +401,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             val dtSeconds = (now - sohTestLastElapsedRealtimeMs) / 1000.0
             if (dtSeconds > 0.0 && dtSeconds < 10.0) {
                 val t = _uiState.value.telemetry
-                val powerWatts = t.volt * t.amp
-                val deltaKwh = (powerWatts * dtSeconds) / 3_600_000.0
+                val deltaKwh = (t.powerKw * dtSeconds) / 3600.0
 
                 _uiState.update { current ->
                     val s = current.sohTest
@@ -506,6 +445,13 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 sendAndParseCanCommand("22202A")
                 sendAndParseCanCommand("22202C")
                 sendAndParseCanCommand("222028")
+
+                CanProtocol.ECU_02_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
+                sendAndParseCanCommand("222114")
+                sendAndParseCanCommand("222116")
+
+                CanProtocol.ECU_07_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
+                sendAndParseCanCommand("222681")
 
                 sendAndParseCanCommand("ATRV")
 
@@ -559,7 +505,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
         sohTestStartSysTimeMs = System.currentTimeMillis()
         sohTestLastElapsedRealtimeMs = 0L
-        sohTestLastGpsLocation = lastLocation
         sohTestCycleCounter = 0
         isEcu15Configured = false
 
@@ -597,16 +542,16 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
         if (state.isDemoMode) {
             var s = state.sohTest
-            if (s.sampleCount < 10 || s.gpsDistanceKm < 0.2) {
+            val currentDemoDeltaOdo = if (state.telemetry.odo > s.startOdo) state.telemetry.odo - s.startOdo else 0
+            if (s.sampleCount < 10 || currentDemoDeltaOdo < 1) {
                 s = s.copy(
                     sampleCount = max(s.sampleCount, 38),
-                    gpsDistanceKm = 1.8,
                     totalNetEnergyKwh = 0.30,
                     totalRegenKwh = 0.04,
                     totalDischargeKwh = 0.34
                 )
             }
-            val demoDeltaOdo = max(1, s.gpsDistanceKm.roundToInt())
+            val demoDeltaOdo = max(2, currentDemoDeltaOdo)
             val stopOdo = s.startOdo + demoDeltaOdo
             val targetNetCapacity = 26.39
             val calcDeltaSoc = max(1.05, (((s.totalNetEnergyKwh / targetNetCapacity) * 100.0) * 100.0).roundToInt() / 100.0)
@@ -643,24 +588,12 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         val deltaSocPct = s.startSoc - stopSoc
         val deltaKmCan = if (stopOdo > 0 && s.startOdo > 0 && stopOdo >= s.startOdo) stopOdo - s.startOdo else 0
         val netEnergyKwh = s.totalNetEnergyKwh
-        val isGpsConsistentWithOdo = if (deltaKmCan > 0) {
-            val minExpectedGps = minOf(deltaKmCan - 1.2, deltaKmCan * 0.85)
-            s.gpsDistanceKm >= minExpectedGps
-        } else {
-            true
-        }
-        val effectiveDistKm = when {
-            s.gpsDistanceKm >= 0.2 && isGpsConsistentWithOdo -> s.gpsDistanceKm
-            deltaKmCan > 0 -> deltaKmCan.toDouble()
-            s.gpsDistanceKm > 0.05 -> s.gpsDistanceKm
-            else -> 0.0
-        }
 
         CanTrafficLogger.logInfo(
             String.format(
                 Locale.ENGLISH,
-                "[SOH_TEST_STOPPED] StopSoC=%.2f%%, StopOdo=%dkm, ΔSoC=%.2f%%, ΔkmCan=%dkm, gpsKm=%.2f, netKwh=%.4f, samples=%d",
-                stopSoc, stopOdo, deltaSocPct, deltaKmCan, s.gpsDistanceKm, netEnergyKwh, s.sampleCount
+                "[SOH_TEST_STOPPED] StopSoC=%.2f%%, StopOdo=%dkm, ΔSoC=%.2f%%, ΔkmOdo=%dkm, netKwh=%.4f, samples=%d",
+                stopSoc, stopOdo, deltaSocPct, deltaKmCan, netEnergyKwh, s.sampleCount
             )
         )
 
@@ -668,7 +601,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             val deltaSocRatio = deltaSocPct / 100.0
             val cNettoKwh = netEnergyKwh / deltaSocRatio
             val calculatedSohPct = (cNettoKwh / CanProtocol.HONDA_E_NET_CAPACITY_KWH) * 100.0
-            val avgConsumption = if (effectiveDistKm > 0.05) (netEnergyKwh / effectiveDistKm) * 100.0 else null
+            val avgConsumption = if (deltaKmCan > 0) (netEnergyKwh / deltaKmCan.toDouble()) * 100.0 else null
 
             SohTestResult(
                 calculatedSohPct = calculatedSohPct,
@@ -679,7 +612,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 netEnergyKwh = netEnergyKwh,
                 dischargeKwh = s.totalDischargeKwh,
                 regenKwh = s.totalRegenKwh,
-                gpsDistanceKm = s.gpsDistanceKm,
                 canDeltaKm = deltaKmCan,
                 startOdo = s.startOdo,
                 stopOdo = stopOdo,
@@ -965,7 +897,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         retryEnabled = false
         connectionJob?.cancel()
         demoJob?.cancel()
-        locationJob?.cancel()
         releaseWakeLock()
         CanTrafficLogger.stopLogging()
         bluetoothClient.closeBlocking()

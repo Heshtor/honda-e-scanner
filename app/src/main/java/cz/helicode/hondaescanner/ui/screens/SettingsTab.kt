@@ -2,6 +2,7 @@ package cz.helicode.hondaescanner.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +49,7 @@ fun SettingsTab(
     uiState: ScannerUiState,
     themeMode: AppThemeMode,
     selectedIcon: AppIconColor,
+    scrollState: ScrollState = rememberScrollState(),
     onToggleDemo: () -> Unit,
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -62,7 +64,7 @@ fun SettingsTab(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(scrollState)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

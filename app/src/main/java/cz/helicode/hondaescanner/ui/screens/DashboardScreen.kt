@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -81,6 +82,9 @@ fun DashboardScreen(
 ) {
     val colors = HondaTheme.colors
     val context = LocalContext.current
+    val overviewScrollState = rememberScrollState()
+    val sohTestScrollState = rememberScrollState()
+    val settingsScrollState = rememberScrollState()
 
     // Keep screen awake while monitoring vehicle telemetry
     DisposableEffect(Unit) {
@@ -206,17 +210,20 @@ fun DashboardScreen(
                 when (uiState.selectedTab) {
                     DashboardTab.OVERVIEW -> OverviewTab(
                         uiState = uiState,
+                        scrollState = overviewScrollState,
                         onShowCellsClick = onShowCellsClick,
                         onShowModuleTempsClick = onShowModuleTempsClick
                     )
                     DashboardTab.SOH_TEST -> SohTestTab(
                         uiState = uiState,
+                        scrollState = sohTestScrollState,
                         onToggleSohTest = onToggleSohTest
                     )
                     DashboardTab.SETTINGS -> SettingsTab(
                         uiState = uiState,
                         themeMode = themeMode,
                         selectedIcon = selectedIcon,
+                        scrollState = settingsScrollState,
                         onToggleDemo = onToggleDemo,
                         onShareLog = onShareLog,
                         onSelectLanguage = onSelectLanguage,
