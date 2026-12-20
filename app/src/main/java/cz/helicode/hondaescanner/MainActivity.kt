@@ -216,7 +216,11 @@ class MainActivity : ComponentActivity() {
                         onDismissCellsDialog = scannerVm::dismissCellsDialog,
                         onShowModuleTempsClick = scannerVm::onShowModuleTempsClicked,
                         onDismissModuleTempsDialog = scannerVm::dismissModuleTempsDialog,
+                        onReadDtcClick = scannerVm::onReadDtcClicked,
+                        onDismissDtcDialog = scannerVm::dismissDtcDialog,
                         onToggleSohTest = scannerVm::onToggleSohTestClicked,
+                        onRunDiscoveryScan = scannerVm::onRunDiscoveryScanClicked,
+                        onAppVersionTapped = scannerVm::onAppVersionTapped,
                         onToggleDemo = scannerVm::toggleDemoMode,
                         onShareLog = {
                             try {

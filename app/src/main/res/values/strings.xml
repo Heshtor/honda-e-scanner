@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Honda e Scanner</string>
-    <string name="messages">Messages:</string>
+    <string name="messages">Ready to connect</string>
     <string name="paired_devices">Paired devices</string>
     <string name="main_select_device_hint">Select a paired adapter (e.g. vLinker MC+) to connect to the vehicle:</string>
     <string name="main_no_devices_title">No paired adapters found</string>
@@ -8,16 +8,16 @@
     <string name="main_simulation_title">🎮 Demo Mode (Simulation)</string>
     <string name="main_simulation_desc">Explore all features, screens, and diagnostic data without connecting to a vehicle.</string>
     <string name="default_adapter_name">OBD Adapter</string>
-    <string name="consumption_regen_format" tools:ignore="TypographyDashes">%1$+.1f kWh/100km</string>
+    <string name="consumption_regen_format" tools:ignore="TypographyDashes">%1$+.1f kWh/100 km</string>
     <string name="notification_status_format">SoC: %1$.1f%% | Power: %2$.2f kW | Range: %3$d km</string>
     <string name="notification_soh_test_format">SoH Test: %1$.2f kWh | ΔSoC: %2$.1f%% | P: %3$+.1f kW</string>
     <string name="error_format">Error: %1$s</string>
     <string name="unknown_error">unknown</string>
     <string name="no_bluetooth">Bluetooth is unavailable.</string>
-    <string name="device_name_format">Device: %1$s</string>
-    <string name="status_connecting">Status: Connecting</string>
-    <string name="status_connected">Status: Connected</string>
-    <string name="status_disconnected">Status: Disconnected</string>
+    <string name="device_label">Device</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Disconnected</string>
     <string name="stop">Stop</string>
     <string name="connect">Connect</string>
     <string name="connected">Connected</string>
@@ -31,7 +31,7 @@
     <string name="demo_button">🎮 Demo data</string>
     <string name="demo_button_stop">⏹️ Stop Demo</string>
     <string name="main_demo_button">🎮 Start Demo mode (no car)</string>
-    <string name="status_demo">Status: Demo mode (Simulation)</string>
+    <string name="status_demo">Demo mode</string>
     <string name="demo_active_toast">Demo mode activated: sample vehicle data displayed.</string>
     <string name="demo_stopped_toast">Demo mode stopped.</string>
     <string name="log_export_error">Failed to prepare log: %1$s</string>
@@ -40,6 +40,25 @@
 
     <!-- Card 1: Battery & Range -->
     <string name="battery_and_range">Battery and Range</string>
+    <string name="overview_card_summary">Quick Overview</string>
+    <string name="overview_card_temps_12v">Temperatures &amp; 12V Battery</string>
+    <string name="battery_card_charging">Charging &amp; High Voltage</string>
+    <string name="battery_card_aux_12v">12V Auxiliary Battery</string>
+    <string name="temps_card_battery">Traction Battery Temperatures</string>
+    <string name="temps_card_drivetrain">Ambient, Drivetrain &amp; Charging</string>
+    <string name="power_card_consumption">Power &amp; Consumption</string>
+    <string name="power_card_drivetrain">Drivetrain &amp; Driving</string>
+    <string name="vehicle_card_identity">Vehicle Identification</string>
+    <string name="vehicle_card_service">Service Intervals</string>
+    <string name="vehicle_card_service_desc">Remaining days reported by the onboard Maintenance Minder system.</string>
+    <string name="vehicle_card_dtc">Fault Code Diagnostics (DTC)</string>
+    <string name="vehicle_card_dtc_desc">Safely reads active, pending, and confirmed diagnostic trouble codes across all 10 Honda e ECUs.</string>
+    <string name="service_inspection_title">Service inspection</string>
+    <string name="service_cabin_filter_title">Cabin air filter</string>
+    <string name="service_brake_fluid_title">Brake fluid</string>
+    <string name="service_transmission_title">Reduction gear oil / long-term</string>
+    <string name="service_days_format">%1$d days</string>
+    <string name="service_days_placeholder" tools:ignore="TypographyDashes">--- days</string>
     <string name="soc_dash_title">Battery charge (SoC)</string>
     <string name="soc_bms_title">BMS battery charge (SoC)</string>
     <string name="soc_cells_title">Cell charge (min / max)</string>
@@ -47,7 +66,7 @@
     <string name="cell_voltage_title">Cell voltage (min / max)</string>
     <string name="cell_delta_title">Cell voltage difference (Δ)</string>
     <string name="soh">Battery health (SoH)</string>
-    <string name="remaining_energy">Usable net energy</string>
+    <string name="remaining_energy">Remaining usable energy</string>
     <string name="range_dash_title">Range (dashboard display)</string>
 
     <!-- Card 2: Power & Charging -->
@@ -68,7 +87,12 @@
 
     <!-- Navigation Tabs -->
     <string name="tab_overview">Overview</string>
+    <string name="tab_battery">Battery</string>
+    <string name="tab_temperatures">Temps</string>
+    <string name="tab_power">Power</string>
+    <string name="tab_vehicle">Vehicle</string>
     <string name="tab_soh_test">SoH Test</string>
+    <string name="top_action_soh">SoH</string>
     <string name="tab_settings">Settings</string>
 
     <!-- Settings Tab -->
@@ -80,6 +104,16 @@
     <string name="settings_log_status_recording">🔴 Recording in progress: %1$s (%2$s)</string>
     <string name="settings_log_status_saved">%1$s (%2$s)</string>
     <string name="settings_log_none">No log available</string>
+    <string name="discovery_scan_button">🔍 Scan available ECU data (to log)</string>
+    <string name="discovery_scan_running_button">⏳ Scanning ECUs (%1$d / %2$d)...</string>
+    <string name="discovery_scan_desc">Safely runs a one-shot read-only scan of Honda e ECUs, service intervals, DTCs, and extra sensors, writing all responses to the CAN log.</string>
+    <string name="discovery_scan_last_result">✅ Last scan: found %1$d responses out of %2$d queries (saved to CAN log).</string>
+    <string name="discovery_scan_started_toast">Starting safe read-only ECU discovery scan…</string>
+    <string name="discovery_scan_done_toast">Discovery scan complete: found %1$d responses. Export the CAN log to inspect them.</string>
+    <string name="discovery_scan_not_connected">Connect to the vehicle via OBD adapter before running the discovery scan.</string>
+    <string name="discovery_scan_soh_running">Cannot run discovery scan while a SoH test is active.</string>
+    <string name="debug_discovery_unlocked_toast">Debug mode unlocked: ECU discovery scan is now visible in Diagnostic CAN Log.</string>
+    <string name="debug_discovery_countdown_toast">%1$d more taps to unlock debug mode…</string>
     <string name="settings_language_title">App Language</string>
     <string name="settings_language_desc">Select your preferred user interface language.</string>
     <string name="lang_czech">Čeština</string>
@@ -157,7 +191,7 @@
     <string name="gear_drive">D</string>
     <string name="gear_reverse">R</string>
     <string name="gear_neutral">N</string>
-    <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100km</string>
+    <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100 km</string>
     <string name="aux_bat_charging">%.2f V (Charging)</string>
     <string name="aux_bat_ok">%.2f V (OK)</string>
     <string name="aux_bat_low">%.2f V (Low!)</string>
@@ -173,17 +207,19 @@
     <string name="temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="temp_range_placeholder" tools:ignore="TypographyDashes">--- °C / --- °C</string>
     <string name="temp_delta_placeholder" tools:ignore="TypographyDashes">--- °C</string>
+    <string name="temp_delta_two_line_placeholder" tools:ignore="TypographyDashes">--- °C\n(--- °C / --- °C)</string>
     <string name="range_placeholder" tools:ignore="TypographyDashes">--- km</string>
     <string name="soc_placeholder" tools:ignore="TypographyDashes">--- %</string>
     <string name="soc_range_placeholder" tools:ignore="TypographyDashes">--- % / --- %</string>
     <string name="soc_delta_placeholder" tools:ignore="TypographyDashes">--- %</string>
+    <string name="soc_delta_two_line_placeholder" formatted="false" tools:ignore="TypographyDashes">--- %\n(--- % / --- %)</string>
     <string name="soh_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- Ah)</string>
     <string name="remaining_energy_placeholder" tools:ignore="TypographyDashes">--- kWh</string>
     <string name="kw_placeholder" tools:ignore="TypographyDashes">--- kW</string>
     <string name="kw_range_placeholder" tools:ignore="TypographyDashes">--- kW / --- kW</string>
     <string name="live_power_placeholder" tools:ignore="TypographyDashes">--- kW (--- A, --- V)</string>
-    <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
-    <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
+    <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100 km</string>
+    <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100 km</string>
     <string name="soh_test_live_energy_placeholder" tools:ignore="TypographyDashes">0.00 kWh (+0.00 / -0.00)</string>
     <string name="soh_test_live_time_placeholder">00:00:00</string>
     <string name="soh_test_live_samples_placeholder">0</string>
@@ -196,6 +232,7 @@
     <string name="battery_voltage_placeholder" tools:ignore="TypographyDashes">--- V (--- V/cell)</string>
     <string name="cell_volt_placeholder" tools:ignore="TypographyDashes">--- V / --- V</string>
     <string name="cell_delta_placeholder" tools:ignore="TypographyDashes">--- mV</string>
+    <string name="cell_delta_two_line_placeholder" tools:ignore="TypographyDashes">--- mV\n(--- V / --- V)</string>
     <string name="ambient_temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="aux_bat_placeholder" tools:ignore="TypographyDashes">--- V (---)</string>
     <string name="aux_bat_ibs_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- A)</string>
@@ -217,18 +254,62 @@
     <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Lifecycle &amp; Navigation (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Open GitHub Repository</string>
 
-    <!-- Cell Voltages & Temperatures Dialogs -->
+    <!-- Cell Voltages, Temperatures & DTC Dialogs -->
     <string name="cells_no_data">No individual cell voltage data loaded yet.</string>
-    <string name="cell_voltages_dialog_title">All 96 Cell Voltages</string>
-    <string name="btn_show_cells">📊 View all 96 cell voltages</string>
-    <string name="btn_show_module_temps">🌡️ View 6 battery module temperatures</string>
+    <string name="cell_voltages_dialog_title">All 192 Cell Voltages</string>
+    <string name="btn_show_cells">📊 View all 192 cell voltages</string>
+    <string name="btn_show_module_temps">🌡️ View 12 battery module temperatures</string>
     <string name="module_temps_no_data">No battery module temperature data loaded yet.</string>
-    <string name="module_temps_dialog_title">Battery Module Temperatures (6 Sensors)</string>
+    <string name="module_temps_dialog_title">Battery Module Temperatures (12 Sensors)</string>
+    <string name="dialog_cells_bank_a_header">── Bank A (#001 – #096) ──</string>
+    <string name="dialog_cells_bank_b_header">── Bank B (#097 – #192) ──</string>
+    <string name="dialog_temps_bank_a_header">── Bank A (Modules 1 – 6) ──</string>
+    <string name="dialog_temps_bank_b_header">── Bank B (Modules 7 – 12) ──</string>
+    <string name="dialog_bank_b_waiting">Waiting for Bank B data (ECU DA16)…</string>
     <string name="dialog_label_min">Min:</string>
     <string name="dialog_label_avg">Avg:</string>
     <string name="dialog_label_max">Max:</string>
     <string name="dialog_label_delta">Delta (Δ):</string>
-    <string name="dialog_module_format">Module %1$d:   %2$5.1f °C%3$s\n</string>
+    <string name="dialog_module_format">Module %1$02d: %2$5.1f °C%3$s\n</string>
+
+    <!-- DTC Diagnostics -->
+    <string name="btn_read_dtc">🩺 Read fault codes (DTC)</string>
+    <string name="dtc_scanning_button">⏳ Scanning ECUs (%1$d / %2$d)…</string>
+    <string name="dtc_dialog_title">Diagnostic Trouble Codes (DTC)</string>
+    <string name="dtc_summary_clean">✅ No fault codes found (%1$d / %2$d ECUs responded)</string>
+    <plurals name="dtc_summary_history_only">
+        <item quantity="one">ℹ️ No active faults • %1$d historical record (%2$d / %3$d ECUs)</item>
+        <item quantity="other">ℹ️ No active faults • %1$d historical records (%2$d / %3$d ECUs)</item>
+    </plurals>
+    <string name="dtc_summary_history_note">No active fault is currently present. The codes below are historical records stored in memory from the past.</string>
+    <plurals name="dtc_summary_active_faults">
+        <item quantity="one">⚠️ Found %1$d fault code (%2$d active) • %3$d / %4$d ECUs</item>
+        <item quantity="other">⚠️ Found %1$d fault codes (%2$d active) • %3$d / %4$d ECUs</item>
+    </plurals>
+    <string name="dtc_ecu_ok">OK (0 faults)</string>
+    <string name="dtc_ecu_no_response">No response</string>
+    <plurals name="dtc_ecu_fault_count">
+        <item quantity="one">%1$d fault</item>
+        <item quantity="other">%1$d faults</item>
+    </plurals>
+    <string name="dtc_ecu_history_count">%1$d in history</string>
+    <string name="dtc_status_active">Active fault</string>
+    <string name="dtc_status_confirmed">History – not active</string>
+    <string name="dtc_status_pending">Pending – not active</string>
+    <string name="dtc_status_stored">Stored in history</string>
+    <string name="dtc_not_connected">Connect to the vehicle before reading fault codes.</string>
+    <string name="dtc_soh_running">Cannot read fault codes while a SoH test is active.</string>
+    <string name="dtc_scan_started_toast">Reading fault codes across 10 ECUs…</string>
+    <string name="ecu_name_cluster">Cluster / Meter</string>
+    <string name="ecu_name_bms_a">BMS – Bank A</string>
+    <string name="ecu_name_bms_b">BMS – Bank B</string>
+    <string name="ecu_name_obc">OBC / Gateway</string>
+    <string name="ecu_name_mcu">Motor &amp; Inverter</string>
+    <string name="ecu_name_bcm">BCM / 12V IBS</string>
+    <string name="ecu_name_vsa">VSA / ABS Brake</string>
+    <string name="ecu_name_ebb">Brake Booster</string>
+    <string name="ecu_name_eps">Power Steering</string>
+    <string name="ecu_name_ecu53">Body Module</string>
 
     <!-- App Icon / Vehicle Color Settings -->
     <string name="settings_icon_title">🎨 App Icon (Vehicle Color)</string>

@@ -80,17 +80,63 @@ data class CanLogInfo(
     }
 }
 
+data class DiscoveryScanState(
+    val isRunning: Boolean = false,
+    val completedCommands: Int = 0,
+    val totalCommands: Int = 0,
+    val lastHitCount: Int? = null,
+    val lastProbedCount: Int = 0
+)
+
+data class DtcCode(
+    val code: String,
+    val statusByte: Int
+) {
+    val isActive: Boolean
+        get() = (statusByte and 0x01) != 0
+
+    val isPending: Boolean
+        get() = (statusByte and 0x04) != 0
+
+    val isConfirmed: Boolean
+        get() = (statusByte and 0x08) != 0
+}
+
+data class EcuDtcResult(
+    val ecuHex: String,
+    @param:StringRes val ecuNameRes: Int,
+    val dtcs: List<DtcCode> = emptyList(),
+    val responded: Boolean = true
+)
+
+data class DtcScanState(
+    val isScanning: Boolean = false,
+    val completedEcus: Int = 0,
+    val totalEcus: Int = 0,
+    val results: List<EcuDtcResult> = emptyList(),
+    val showDialog: Boolean = false
+)
+
 data class VehicleTelemetry(
     val soc: Double = 0.0,
     val socBms: Double? = null,
     val socMin: Double = 0.0,
     val socMax: Double = 0.0,
     val socDelta: Double = 0.0,
+    val socMinBankA: Double? = null,
+    val socMaxBankA: Double? = null,
+    val socMinBankB: Double? = null,
+    val socMaxBankB: Double? = null,
     val soh: Double = 0.0,
+    val bankBCapacityAh: Double? = null,
     val usableEnergyKwh: Double = 0.0,
     val rangeFromDash: Int = 0,
 
-    val cellVoltages: List<Double> = List(96) { 0.0 },
+    val cellVoltagesBankA: List<Double> = List(96) { 0.0 },
+    val cellVoltagesBankB: List<Double> = List(96) { 0.0 },
+    val hasBankACells: Boolean = false,
+    val hasBankBCells: Boolean = false,
+    val cellVoltages: List<Double> = List(192) { 0.0 },
     val cellMinV: Double = 0.0,
     val cellMaxV: Double = 0.0,
     val cellAvgV: Double = 0.0,
@@ -109,7 +155,11 @@ data class VehicleTelemetry(
     val obcAcVolt: Double? = null,
     val instantConsumption: Double = 0.0,
 
-    val moduleTemps: List<Double> = List(6) { 0.0 },
+    val moduleTempsBankA: List<Double> = List(6) { 0.0 },
+    val moduleTempsBankB: List<Double> = List(6) { 0.0 },
+    val hasBankAModuleTemps: Boolean = false,
+    val hasBankBModuleTemps: Boolean = false,
+    val moduleTemps: List<Double> = List(12) { 0.0 },
     val batTemp: Double = -100.0,
     val batTempMin: Double = -100.0,
     val batTempMax: Double = -100.0,
@@ -128,6 +178,11 @@ data class VehicleTelemetry(
     val auxBatAmp: Double? = null,
     val auxBatSoc: Int? = null,
 
+    val serviceDaysInspection: Int? = null,
+    val serviceDaysCabinFilter: Int? = null,
+    val serviceDaysBrakeFluid: Int? = null,
+    val serviceDaysTransmission: Int? = null,
+
     val odo: Int = 0,
     val speedCan: Double? = null,
     val motorRpm: Int? = null,
@@ -139,10 +194,22 @@ data class VehicleTelemetry(
         get() = speedCan ?: 0.0
 
     val hasCellVoltageData: Boolean
-        get() = cellVoltages.firstOrNull()?.let { it > 0.0 } == true || cellMinV > 0.0
+        get() = hasBankACells || hasBankBCells || cellMinV > 0.0
+
+    val loadedCellCount: Int
+        get() = (if (hasBankACells) 96 else 0) + (if (hasBankBCells) 96 else 0)
 
     val hasModuleTempData: Boolean
-        get() = moduleTemps.any { it > -40.0 && it < 100.0 && it != 0.0 } || batTempMin > -50.0
+        get() = hasBankAModuleTemps || hasBankBModuleTemps || batTempMin > -50.0
+
+    val loadedModuleTempCount: Int
+        get() = (if (hasBankAModuleTemps) 6 else 0) + (if (hasBankBModuleTemps) 6 else 0)
+
+    val hasServiceIntervalData: Boolean
+        get() = serviceDaysInspection != null ||
+            serviceDaysCabinFilter != null ||
+            serviceDaysBrakeFluid != null ||
+            serviceDaysTransmission != null
 
     fun computeGear(isActiveSession: Boolean): DriveGear {
         if (!isActiveSession) return DriveGear.UNKNOWN

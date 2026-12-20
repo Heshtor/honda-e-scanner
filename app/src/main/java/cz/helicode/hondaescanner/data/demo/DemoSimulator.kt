@@ -25,14 +25,24 @@ class DemoSimulator {
         simulatedDistanceKm = 0.0
         sohSimulatedDistanceKm = 0.0
 
-        val cells = List(96) { idx ->
+        val cellsA = List(96) { idx ->
             when (idx) {
                 0 -> 3.834
                 95 -> 3.840
                 else -> 3.834 + (Random.nextDouble() * 0.006)
             }
         }
-        val moduleTemps = listOf(20.2, 19.8, 20.6, 20.1, 20.4, 19.9)
+        val cellsB = List(96) { idx ->
+            when (idx) {
+                0 -> 3.833
+                95 -> 3.840
+                else -> 3.834 + (Random.nextDouble() * 0.006)
+            }
+        }
+        val allCells = cellsA + cellsB
+        val moduleTempsA = listOf(20.2, 19.8, 20.6, 20.1, 20.4, 19.9)
+        val moduleTempsB = listOf(20.1, 20.3, 20.0, 20.5, 20.2, 19.9)
+        val allModuleTemps = moduleTempsA + moduleTempsB
 
         return VehicleTelemetry(
             vin = "JHMZC7DEMO000001",
@@ -43,7 +53,12 @@ class DemoSimulator {
             socMin = 78.20,
             socMax = 78.70,
             socDelta = 0.50,
+            socMinBankA = 78.25,
+            socMaxBankA = 78.70,
+            socMinBankB = 78.20,
+            socMaxBankB = 78.65,
             soh = 93.40,
+            bankBCapacityAh = 46.70,
             usableEnergyKwh = 20.4,
             powerKw = 0.35,
             maxDischargeKw = 148.6,
@@ -53,14 +68,22 @@ class DemoSimulator {
             dcLinkVolt = 368.4,
             obcAcVolt = null,
             instantConsumption = 0.0,
-            cellVoltages = cells,
-            cellMinV = 3.834,
+            cellVoltagesBankA = cellsA,
+            cellVoltagesBankB = cellsB,
+            hasBankACells = true,
+            hasBankBCells = true,
+            cellVoltages = allCells,
+            cellMinV = 3.833,
             cellMaxV = 3.840,
             cellAvgV = 3.837,
-            cellMinMv = 3834,
+            cellMinMv = 3833,
             cellMaxMv = 3840,
-            cellDeltaMv = 6,
-            moduleTemps = moduleTemps,
+            cellDeltaMv = 7,
+            moduleTempsBankA = moduleTempsA,
+            moduleTempsBankB = moduleTempsB,
+            hasBankAModuleTemps = true,
+            hasBankBModuleTemps = true,
+            moduleTemps = allModuleTemps,
             batTempMin = 19.8,
             batTempMax = 20.6,
             batTemp = 20.2,
@@ -78,6 +101,10 @@ class DemoSimulator {
             hasBmsAuxBat = true,
             auxBatAmp = -0.45,
             auxBatSoc = 86,
+            serviceDaysInspection = 276,
+            serviceDaysCabinFilter = 641,
+            serviceDaysBrakeFluid = 1006,
+            serviceDaysTransmission = 3305,
             speedCan = 0.0,
             motorRpm = 0,
             motorTorqueNm = 0.0,
@@ -153,7 +180,7 @@ class DemoSimulator {
         val avgCellV = volt / 96.0
         var minCell = avgCellV
         var maxCell = avgCellV
-        val cells = List(96) { i ->
+        val cellsA = List(96) { i ->
             val offset = (((i * 7) % 11) - 5) * 0.0006
             val jitter = (Random.nextDouble() - 0.5) * 0.002
             val v = ((avgCellV + offset + jitter) * 1000.0).roundToInt() / 1000.0
@@ -161,11 +188,20 @@ class DemoSimulator {
             if (v > maxCell) maxCell = v
             v
         }
+        val cellsB = List(96) { i ->
+            val offset = (((i * 11) % 11) - 5) * 0.0006
+            val jitter = (Random.nextDouble() - 0.5) * 0.002
+            val v = ((avgCellV + offset + jitter) * 1000.0).roundToInt() / 1000.0
+            if (v < minCell) minCell = v
+            if (v > maxCell) maxCell = v
+            v
+        }
+        val allCells = cellsA + cellsB
         val minMv = (minCell * 1000.0).roundToInt()
         val maxMv = (maxCell * 1000.0).roundToInt()
 
         val tBase = 20.2
-        val moduleTemps = listOf(
+        val moduleTempsA = listOf(
             ((tBase + 0.1 + sin(tickCounter * 0.06) * 0.2) * 10.0).roundToInt() / 10.0,
             ((tBase - 0.4 + cos(tickCounter * 0.05) * 0.2) * 10.0).roundToInt() / 10.0,
             ((tBase + 0.5 + sin(tickCounter * 0.07) * 0.2) * 10.0).roundToInt() / 10.0,
@@ -173,8 +209,17 @@ class DemoSimulator {
             ((tBase + 0.3 + sin(tickCounter * 0.05) * 0.2) * 10.0).roundToInt() / 10.0,
             ((tBase - 0.3 + cos(tickCounter * 0.07) * 0.2) * 10.0).roundToInt() / 10.0
         )
-        val batTempMin = moduleTemps.min()
-        val batTempMax = moduleTemps.max()
+        val moduleTempsB = listOf(
+            ((tBase - 0.1 + cos(tickCounter * 0.06) * 0.2) * 10.0).roundToInt() / 10.0,
+            ((tBase + 0.2 + sin(tickCounter * 0.05) * 0.2) * 10.0).roundToInt() / 10.0,
+            ((tBase - 0.2 + cos(tickCounter * 0.07) * 0.2) * 10.0).roundToInt() / 10.0,
+            ((tBase + 0.4 + sin(tickCounter * 0.06) * 0.2) * 10.0).roundToInt() / 10.0,
+            ((tBase + 0.0 + cos(tickCounter * 0.05) * 0.2) * 10.0).roundToInt() / 10.0,
+            ((tBase - 0.3 + sin(tickCounter * 0.07) * 0.2) * 10.0).roundToInt() / 10.0
+        )
+        val allModuleTemps = moduleTempsA + moduleTempsB
+        val batTempMin = allModuleTemps.min()
+        val batTempMax = allModuleTemps.max()
         val batTempSpread = ((batTempMax - batTempMin) * 10.0).roundToInt() / 10.0
         val batTempAvg = (((batTempMin + batTempMax) / 2.0) * 10.0).roundToInt() / 10.0
 
@@ -204,14 +249,22 @@ class DemoSimulator {
             obcAcVolt = null,
             amp = amp,
             instantConsumption = instantConsumption,
-            cellVoltages = cells,
+            cellVoltagesBankA = cellsA,
+            cellVoltagesBankB = cellsB,
+            hasBankACells = true,
+            hasBankBCells = true,
+            cellVoltages = allCells,
             cellMinV = minCell,
             cellMaxV = maxCell,
             cellAvgV = avgCellV,
             cellMinMv = minMv,
             cellMaxMv = maxMv,
             cellDeltaMv = maxMv - minMv,
-            moduleTemps = moduleTemps,
+            moduleTempsBankA = moduleTempsA,
+            moduleTempsBankB = moduleTempsB,
+            hasBankAModuleTemps = true,
+            hasBankBModuleTemps = true,
+            moduleTemps = allModuleTemps,
             batTempMin = batTempMin,
             batTempMax = batTempMax,
             batTemp = batTempAvg,

@@ -1,6 +1,6 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Honda e Scanner</string>
-    <string name="messages">Zprávy:</string>
+    <string name="messages">Připraveno k připojení</string>
     <string name="paired_devices">Spárovaná zařízení</string>
     <string name="main_select_device_hint">Vyberte spárovaný adaptér (např. vLinker MC+) pro připojení k vozidlu:</string>
     <string name="main_no_devices_title">Žádný spárovaný adaptér</string>
@@ -8,16 +8,16 @@
     <string name="main_simulation_title">🎮 Demo režim (simulace)</string>
     <string name="main_simulation_desc">Vyzkoušejte si všechny funkce, obrazovky a diagnostiku bez nutnosti připojení k vozidlu.</string>
     <string name="default_adapter_name">OBD adaptér</string>
-    <string name="consumption_regen_format" tools:ignore="TypographyDashes">%1$+.1f kWh/100km</string>
+    <string name="consumption_regen_format" tools:ignore="TypographyDashes">%1$+.1f kWh/100 km</string>
     <string name="notification_status_format">SoC: %1$.1f%% | Výkon: %2$.2f kW | Dojezd: %3$d km</string>
     <string name="notification_soh_test_format">Test SoH: %1$.2f kWh | ΔSoC: %2$.1f%% | P: %3$+.1f kW</string>
     <string name="error_format">Chyba: %1$s</string>
     <string name="unknown_error">neznámá</string>
     <string name="no_bluetooth">Bluetooth není k dispozici.</string>
-    <string name="device_name_format">Zařízení: %1$s</string>
-    <string name="status_connecting">Stav: Připojování</string>
-    <string name="status_connected">Stav: Připojeno</string>
-    <string name="status_disconnected">Stav: Odpojeno</string>
+    <string name="device_label">Zařízení</string>
+    <string name="status_connecting">Připojování…</string>
+    <string name="status_connected">Připojeno</string>
+    <string name="status_disconnected">Odpojeno</string>
     <string name="stop">Zastavit</string>
     <string name="connect">Připojit</string>
     <string name="connected">Připojeno</string>
@@ -31,7 +31,7 @@
     <string name="demo_button">🎮 Demo data</string>
     <string name="demo_button_stop">⏹️ Zastavit Demo</string>
     <string name="main_demo_button">🎮 Spustit Demo režim (bez auta)</string>
-    <string name="status_demo">Stav: Demo režim (Simulace)</string>
+    <string name="status_demo">Demo režim</string>
     <string name="demo_active_toast">Demo režim aktivován: zobrazeny vzorové hodnoty vozidla.</string>
     <string name="demo_stopped_toast">Demo režim ukončen.</string>
     <string name="log_export_error">Nepodařilo se připravit log: %1$s</string>
@@ -40,6 +40,25 @@
 
     <!-- Card 1: Battery & Range -->
     <string name="battery_and_range">Baterie a dojezd</string>
+    <string name="overview_card_summary">Rychlý přehled</string>
+    <string name="overview_card_temps_12v">Teploty a 12V akumulátor</string>
+    <string name="battery_card_charging">Nabíjení a elektrická soustava</string>
+    <string name="battery_card_aux_12v">12V palubní akumulátor</string>
+    <string name="temps_card_battery">Teploty trakční baterie</string>
+    <string name="temps_card_drivetrain">Okolí, pohon a nabíjení</string>
+    <string name="power_card_consumption">Výkon a spotřeba</string>
+    <string name="power_card_drivetrain">Pohon a jízda</string>
+    <string name="vehicle_card_identity">Identifikace vozidla</string>
+    <string name="vehicle_card_service">Servisní intervaly</string>
+    <string name="vehicle_card_service_desc">Odpočet zbývajících dnů z palubního systému údržby (Maintenance Minder).</string>
+    <string name="vehicle_card_dtc">Diagnostika chybových kódů (DTC)</string>
+    <string name="vehicle_card_dtc_desc">Jedním kliknutím bezpečně načte aktivní, čekající a uložené chybové kódy ze všech 10 řídicích jednotek Hondy e.</string>
+    <string name="service_inspection_title">Servisní prohlídka</string>
+    <string name="service_cabin_filter_title">Kabinový filtr</string>
+    <string name="service_brake_fluid_title">Brzdová kapalina</string>
+    <string name="service_transmission_title">Olej reduktoru / dlouhodobý servis</string>
+    <string name="service_days_format">%1$d dnů</string>
+    <string name="service_days_placeholder" tools:ignore="TypographyDashes">--- dnů</string>
     <string name="soc_dash_title">Nabití baterie (SoC)</string>
     <string name="soc_bms_title">Nabití baterie BMS (SoC)</string>
     <string name="soc_cells_title">Nabití článků (min / max)</string>
@@ -47,7 +66,7 @@
     <string name="cell_voltage_title">Napětí článků (min / max)</string>
     <string name="cell_delta_title">Rozdíl napětí článků (Δ)</string>
     <string name="soh">Zdraví baterie (SoH)</string>
-    <string name="remaining_energy">Využitelná čistá energie</string>
+    <string name="remaining_energy">Zbývající využitelná energie</string>
     <string name="range_dash_title">Dojezd (palubní displej)</string>
 
     <!-- Card 2: Power & Charging -->
@@ -68,7 +87,12 @@
 
     <!-- Navigation Tabs -->
     <string name="tab_overview">Přehled</string>
+    <string name="tab_battery">Baterie</string>
+    <string name="tab_temperatures">Teploty</string>
+    <string name="tab_power">Výkon</string>
+    <string name="tab_vehicle">Vozidlo</string>
     <string name="tab_soh_test">Test SoH</string>
+    <string name="top_action_soh">SoH</string>
     <string name="tab_settings">Nastavení</string>
 
     <!-- Settings Tab -->
@@ -80,6 +104,16 @@
     <string name="settings_log_status_recording">🔴 Probíhá záznam od %1$s (%2$s)</string>
     <string name="settings_log_status_saved">%1$s (%2$s)</string>
     <string name="settings_log_none">Žádný záznam k dispozici</string>
+    <string name="discovery_scan_button">🔍 Průzkum dostupných dat (do logu)</string>
+    <string name="discovery_scan_running_button">⏳ Probíhá průzkum (%1$d / %2$d)...</string>
+    <string name="discovery_scan_desc">Jednorázově a bezpečně (jen pro čtení) otestuje dostupné řídicí jednotky, servisní intervaly, chybové kódy a další senzory a vše zapíše do CAN logu.</string>
+    <string name="discovery_scan_last_result">✅ Poslední průzkum: nalezeno %1$d odpovědí z %2$d dotazů (zapsáno v CAN logu).</string>
+    <string name="discovery_scan_started_toast">Spouštím bezpečný průzkum jednotek vozidla…</string>
+    <string name="discovery_scan_done_toast">Průzkum dokončen: nalezeno %1$d odpovědí. Výsledky jsou uloženy v CAN logu.</string>
+    <string name="discovery_scan_not_connected">Pro spuštění průzkumu se nejprve připojte k vozidlu přes OBD adaptér.</string>
+    <string name="discovery_scan_soh_running">Průzkum nelze spustit během aktivního testu SoH.</string>
+    <string name="debug_discovery_unlocked_toast">Debug režim aktivován: průzkum jednotek je dostupný v kartě Diagnostický záznam.</string>
+    <string name="debug_discovery_countdown_toast">Zbývají ještě %1$d klepnutí pro aktivaci debug režimu…</string>
     <string name="settings_language_title">Jazyk aplikace / Language</string>
     <string name="settings_language_desc">Vyberte preferovaný jazyk uživatelského rozhraní.</string>
     <string name="lang_czech">Čeština</string>
@@ -110,7 +144,7 @@
     <!-- SoH Test Results -->
     <string name="soh_test_result_title">Výsledky testu kapacity baterie</string>
     <string name="soh_test_result_soh_label">Vypočtené zdraví baterie (SoH)</string>
-    <string name="soh_test_result_cnetto_title">Využitelná netto kapacita</string>
+    <string name="soh_test_result_cnetto_title">Využitelná čistá kapacita</string>
     <string name="soh_test_result_deltasoc_title">Úbytek nabití (Δ SoC)</string>
     <string name="soh_test_result_energy_title">Čistá spotřebovaná energie</string>
     <string name="soh_test_result_distance_title">Ujetá vzdálenost (ODO)</string>
@@ -151,13 +185,13 @@
     <string name="can_connecting">Navazuji komunikaci s CAN sběrnicí...</string>
     <string name="can_waiting">Čekám na CAN zprávy... (%1$dms)</string>
     <string name="can_error">Chyba CAN: %1$s</string>
-    <string name="update_time_format">Čas aktualizace: %1$s</string>
-    <string name="update_time_demo_format">Čas aktualizace: %1$s (Demo)</string>
+    <string name="update_time_format">Aktualizace: %1$s</string>
+    <string name="update_time_demo_format">Aktualizace: %1$s (Demo)</string>
     <string name="gear_park">P</string>
     <string name="gear_drive">D</string>
     <string name="gear_reverse">R</string>
     <string name="gear_neutral">N</string>
-    <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100km</string>
+    <string name="consumption_stopped" tools:ignore="TypographyDashes">--- kWh/100 km</string>
     <string name="aux_bat_charging">%.2f V (Dobíjí)</string>
     <string name="aux_bat_ok">%.2f V (OK)</string>
     <string name="aux_bat_low">%.2f V (Nízké!)</string>
@@ -173,17 +207,19 @@
     <string name="temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="temp_range_placeholder" tools:ignore="TypographyDashes">--- °C / --- °C</string>
     <string name="temp_delta_placeholder" tools:ignore="TypographyDashes">--- °C</string>
+    <string name="temp_delta_two_line_placeholder" tools:ignore="TypographyDashes">--- °C\n(--- °C / --- °C)</string>
     <string name="range_placeholder" tools:ignore="TypographyDashes">--- km</string>
     <string name="soc_placeholder" tools:ignore="TypographyDashes">--- %</string>
     <string name="soc_range_placeholder" tools:ignore="TypographyDashes">--- % / --- %</string>
     <string name="soc_delta_placeholder" tools:ignore="TypographyDashes">--- %</string>
+    <string name="soc_delta_two_line_placeholder" formatted="false" tools:ignore="TypographyDashes">--- %\n(--- % / --- %)</string>
     <string name="soh_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- Ah)</string>
     <string name="remaining_energy_placeholder" tools:ignore="TypographyDashes">--- kWh</string>
     <string name="kw_placeholder" tools:ignore="TypographyDashes">--- kW</string>
     <string name="kw_range_placeholder" tools:ignore="TypographyDashes">--- kW / --- kW</string>
     <string name="live_power_placeholder" tools:ignore="TypographyDashes">--- kW (--- A, --- V)</string>
-    <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
-    <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100km</string>
+    <string name="consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100 km</string>
+    <string name="soh_test_result_consumption_placeholder" tools:ignore="TypographyDashes">--- kWh/100 km</string>
     <string name="soh_test_live_energy_placeholder" tools:ignore="TypographyDashes">0.00 kWh (+0.00 / -0.00)</string>
     <string name="soh_test_live_time_placeholder">00:00:00</string>
     <string name="soh_test_live_samples_placeholder">0</string>
@@ -196,6 +232,7 @@
     <string name="battery_voltage_placeholder" tools:ignore="TypographyDashes">--- V (--- V/čl.)</string>
     <string name="cell_volt_placeholder" tools:ignore="TypographyDashes">--- V / --- V</string>
     <string name="cell_delta_placeholder" tools:ignore="TypographyDashes">--- mV</string>
+    <string name="cell_delta_two_line_placeholder" tools:ignore="TypographyDashes">--- mV\n(--- V / --- V)</string>
     <string name="ambient_temp_placeholder" tools:ignore="TypographyDashes">--- °C</string>
     <string name="aux_bat_placeholder" tools:ignore="TypographyDashes">--- V (---)</string>
     <string name="aux_bat_ibs_placeholder" formatted="false" tools:ignore="TypographyDashes">--- % (--- A)</string>
@@ -217,18 +254,68 @@
     <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Lifecycle &amp; Navigation (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Otevřít GitHub repozitář</string>
 
-    <!-- Cell Voltages & Temperatures Dialogs -->
+    <!-- Cell Voltages, Temperatures & DTC Dialogs -->
     <string name="cells_no_data">Zatím nebyla načtena data jednotlivých článků.</string>
-    <string name="cell_voltages_dialog_title">Napětí všech 96 článků</string>
-    <string name="btn_show_cells">📊 Zobrazit všech 96 článků</string>
-    <string name="btn_show_module_temps">🌡️ Zobrazit 6 teplot modulů baterie</string>
+    <string name="cell_voltages_dialog_title">Napětí všech 192 článků</string>
+    <string name="btn_show_cells">📊 Zobrazit všech 192 článků</string>
+    <string name="btn_show_module_temps">🌡️ Zobrazit 12 teplot modulů baterie</string>
     <string name="module_temps_no_data">Zatím nebyla načtena data teplot modulů.</string>
-    <string name="module_temps_dialog_title">Teploty 6 modulů baterie</string>
+    <string name="module_temps_dialog_title">Teploty 12 modulů baterie</string>
+    <string name="dialog_cells_bank_a_header">── Větev A (#001 – #096) ──</string>
+    <string name="dialog_cells_bank_b_header">── Větev B (#097 – #192) ──</string>
+    <string name="dialog_temps_bank_a_header">── Větev A (Moduly 1 – 6) ──</string>
+    <string name="dialog_temps_bank_b_header">── Větev B (Moduly 7 – 12) ──</string>
+    <string name="dialog_bank_b_waiting">Čekám na data z větve B (ECU DA16)…</string>
     <string name="dialog_label_min">Min:</string>
     <string name="dialog_label_avg">Průměr:</string>
     <string name="dialog_label_max">Max:</string>
     <string name="dialog_label_delta">Rozptyl (Δ):</string>
-    <string name="dialog_module_format">Modul %1$d:   %2$5.1f °C%3$s\n</string>
+    <string name="dialog_module_format">Modul %1$02d:  %2$5.1f °C%3$s\n</string>
+
+    <!-- DTC Diagnostics -->
+    <string name="btn_read_dtc">🩺 Načíst chybové kódy (DTC)</string>
+    <string name="dtc_scanning_button">⏳ Načítám chyby (%1$d / %2$d)…</string>
+    <string name="dtc_dialog_title">Chybové kódy (DTC)</string>
+    <string name="dtc_summary_clean">✅ Bez chybových kódů (%1$d / %2$d jednotek odpovědělo)</string>
+    <plurals name="dtc_summary_history_only">
+        <item quantity="one">ℹ️ Bez aktivních chyb • %1$d záznam v historii (%2$d / %3$d jednotek)</item>
+        <item quantity="few">ℹ️ Bez aktivních chyb • %1$d záznamy v historii (%2$d / %3$d jednotek)</item>
+        <item quantity="many">ℹ️ Bez aktivních chyb • %1$d záznamů v historii (%2$d / %3$d jednotek)</item>
+        <item quantity="other">ℹ️ Bez aktivních chyb • %1$d záznamů v historii (%2$d / %3$d jednotek)</item>
+    </plurals>
+    <string name="dtc_summary_history_note">Aktuálně není hlášena žádná závada. Kódy níže jsou pouze historické záznamy uložené v paměti z minulosti.</string>
+    <plurals name="dtc_summary_active_faults">
+        <item quantity="one">⚠️ Nalezen %1$d chybový kód (%2$d aktivní) • %3$d / %4$d jednotek</item>
+        <item quantity="few">⚠️ Nalezeny %1$d chybové kódy (%2$d aktivní) • %3$d / %4$d jednotek</item>
+        <item quantity="many">⚠️ Nalezeno %1$d chybových kódů (%2$d aktivní) • %3$d / %4$d jednotek</item>
+        <item quantity="other">⚠️ Nalezeno %1$d chybových kódů (%2$d aktivní) • %3$d / %4$d jednotek</item>
+    </plurals>
+    <string name="dtc_ecu_ok">OK (0 chyb)</string>
+    <string name="dtc_ecu_no_response">Bez odpovědi</string>
+    <plurals name="dtc_ecu_fault_count">
+        <item quantity="one">%1$d chyba</item>
+        <item quantity="few">%1$d chyby</item>
+        <item quantity="many">%1$d chyb</item>
+        <item quantity="other">%1$d chyb</item>
+    </plurals>
+    <string name="dtc_ecu_history_count">%1$d v historii</string>
+    <string name="dtc_status_active">Aktivní chyba</string>
+    <string name="dtc_status_confirmed">Historie – neaktivní</string>
+    <string name="dtc_status_pending">Čekající – neaktivní</string>
+    <string name="dtc_status_stored">Záznam v historii</string>
+    <string name="dtc_not_connected">Pro načtení chybových kódů se nejprve připojte k vozidlu.</string>
+    <string name="dtc_soh_running">Chybové kódy nelze načíst během aktivního testu SoH.</string>
+    <string name="dtc_scan_started_toast">Načítám chybové kódy z 10 řídicích jednotek…</string>
+    <string name="ecu_name_cluster">Přístrojovka</string>
+    <string name="ecu_name_bms_a">BMS – větev A</string>
+    <string name="ecu_name_bms_b">BMS – větev B</string>
+    <string name="ecu_name_obc">OBC / Brána</string>
+    <string name="ecu_name_mcu">Motor a měnič</string>
+    <string name="ecu_name_bcm">BCM / 12V IBS</string>
+    <string name="ecu_name_vsa">VSA / ABS brzdy</string>
+    <string name="ecu_name_ebb">Posilovač brzd</string>
+    <string name="ecu_name_eps">Posilovač řízení</string>
+    <string name="ecu_name_ecu53">Palubní jednotka</string>
 
     <!-- App Icon / Vehicle Color Settings -->
     <string name="settings_icon_title">🎨 Ikona aplikace (Barva auta)</string>

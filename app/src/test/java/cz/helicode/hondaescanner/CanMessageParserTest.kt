@@ -337,7 +337,8 @@ class CanMessageParserTest {
         val result = CanMessageParser.parsePayload(VehicleTelemetry(), payload)
 
         assertTrue(result.parsedValidMetric)
-        assertEquals(listOf(2.4, 2.1, 2.3, 2.4, 2.3, 2.3), result.telemetry.moduleTemps)
+        assertEquals(listOf(2.4, 2.1, 2.3, 2.4, 2.3, 2.3), result.telemetry.moduleTempsBankA)
+        assertEquals(12, result.telemetry.moduleTemps.size)
         assertEquals(2.1, result.telemetry.batTempMin, 0.01)
         assertEquals(2.4, result.telemetry.batTempMax, 0.01)
         assertEquals(2.3, result.telemetry.batCoolantTemp!!, 0.01)
@@ -594,5 +595,164 @@ class CanMessageParserTest {
 
         assertTrue(result.parsedValidMetric)
         assertEquals(14.5, result.telemetry.auxBat, 0.001)
+    }
+
+    @Test
+    fun classifyDiscoveryResponse_positiveNegativeAndNoAnswer() {
+        assertEquals(
+            CanMessageParser.DiscoveryResponseKind.POSITIVE,
+            CanMessageParser.classifyDiscoveryResponse("227060", "3962706000010002")
+        )
+        assertEquals(
+            CanMessageParser.DiscoveryResponseKind.POSITIVE,
+            CanMessageParser.classifyDiscoveryResponse("1902FF", "0359020F")
+        )
+        assertEquals(
+            CanMessageParser.DiscoveryResponseKind.NEGATIVE_UDS,
+            CanMessageParser.classifyDiscoveryResponse("227060", "037F2231")
+        )
+        assertEquals(
+            CanMessageParser.DiscoveryResponseKind.NO_ANSWER,
+            CanMessageParser.classifyDiscoveryResponse("1902FF", "NO DATA")
+        )
+        assertEquals(
+            CanMessageParser.DiscoveryResponseKind.NO_ANSWER,
+            CanMessageParser.classifyDiscoveryResponse("222010", "")
+        )
+    }
+
+    @Test
+    fun parseMaintenanceServiceIntervals_realHondaEFrame() {
+        val rawLines = listOf(
+            "18DAF1601039627060FFFFFF",
+            "18DAF16021FFFF030140C400",
+            "18DAF16022C0C0C084270F01",
+            "18DAF1602314000000000000",
+            "18DAF160240000270F270F02",
+            "18DAF16025810CE9270F270F",
+            "18DAF16026270F03EE270F27",
+            "18DAF160270F000000000000",
+            "18DAF1602800005555555555"
+        )
+        val payload = CanMessageParser.reassembleResponse(rawLines)
+        val sourceEcu = CanMessageParser.extractSourceEcu(rawLines)
+        val result = CanMessageParser.parsePayload(VehicleTelemetry(), payload, sourceEcu)
+
+        assertEquals("60", sourceEcu)
+        assertTrue(result.parsedValidMetric)
+        assertEquals(276, result.telemetry.serviceDaysInspection)
+        assertEquals(641, result.telemetry.serviceDaysCabinFilter)
+        assertEquals(3305, result.telemetry.serviceDaysTransmission)
+        assertEquals(1006, result.telemetry.serviceDaysBrakeFluid)
+    }
+
+    @Test
+    fun parseBankBModuleTempsAndSoc_combinesWithBankA() {
+        // First load Bank A (ECU 01) 6 module temps [2.4, 2.1, 2.3, 2.4, 2.3, 2.3] & coolant 2.3
+        val bankALines = listOf(
+            "18DAF10110F662202C00FFF0",
+            "18DAF1012100FFF000FFFFFF",
+            "18DAF10122F3F33F00000000",
+            "18DAF101230000384FFFFF00",
+            "18DAF1012400000000000000",
+            "18DAF1012500000000B6F0B7",
+            "18DAF10126C0B6F0B6F0B740",
+            "18DAF10127B7300000000000",
+            "18DAF1012800000000000000",
+            "18DAF1012900180015001700",
+            "18DAF1012A18001700170000",
+            "18DAF1012B00000000000000",
+            "18DAF1012C00000003030303",
+            "18DAF1012D01000000000000",
+            "18DAF1012E00000000000000",
+            "18DAF1012F03010000AF70AF",
+            "18DAF1012070AF7000000000",
+            "18DAF101210000000000001A",
+            "18DAF101223400003520032A",
+            "18DAF1012301AA0000000000",
+            "18DAF1012400000000000000",
+            "18DAF1012500000000000000",
+            "18DAF1012600000000000000",
+            "18DAF1012700000000000000",
+            "18DAF1012800000000000000",
+            "18DAF1012900000000000000",
+            "18DAF1012A00000010030600",
+            "18DAF1012B000000110000B2",
+            "18DAF1012CB2A8C0A8D0A890",
+            "18DAF1012DA8E00016001600",
+            "18DAF1012E17001622C70000"
+        )
+        val afterA = CanMessageParser.parsePayload(
+            VehicleTelemetry(),
+            CanMessageParser.reassembleResponse(bankALines),
+            CanMessageParser.extractSourceEcu(bankALines)
+        ).telemetry
+        assertTrue(afterA.hasBankAModuleTemps)
+        assertFalse(afterA.hasBankBModuleTemps)
+        assertEquals(2.3, afterA.batCoolantTemp!!, 0.01)
+
+        // Now load real Bank B (ECU 16) 6 module temps [10.3, 10.3, 10.3, 10.4, 10.7, 10.4]
+        val bankBLines = listOf(
+            "18DAF11610F662202C00FFF0",
+            "18DAF1162100FFF000FFFFC3",
+            "18DAF11622F3F33F00000000",
+            "18DAF116230000000C000300",
+            "18DAF1162400000000000000",
+            "18DAF1162500000000A450A4",
+            "18DAF1162670A470A400A380",
+            "18DAF11627A4500000000000",
+            "18DAF1162800000000000000",
+            "18DAF1162900670067006700",
+            "18DAF1162A68006B00680000",
+            "18DAF1162B00000000000000"
+        )
+        val afterB = CanMessageParser.parsePayload(
+            afterA,
+            CanMessageParser.reassembleResponse(bankBLines),
+            CanMessageParser.extractSourceEcu(bankBLines)
+        ).telemetry
+        assertEquals("16", CanMessageParser.extractSourceEcu(bankBLines))
+        assertTrue(afterB.hasBankAModuleTemps)
+        assertTrue(afterB.hasBankBModuleTemps)
+        assertEquals(12, afterB.loadedModuleTempCount)
+        assertEquals(listOf(10.3, 10.3, 10.3, 10.4, 10.7, 10.4), afterB.moduleTempsBankB)
+        assertEquals(2.1, afterB.batTempMin, 0.01)
+        assertEquals(10.7, afterB.batTempMax, 0.01)
+        assertEquals(2.3, afterB.batCoolantTemp!!, 0.01) // Bank B must not clobber Bank A coolant temp
+    }
+
+    @Test
+    fun parseDtcResponse_filtersNonFaultsAndParsesConfirmedAndPending() {
+        // 1. Clean ECU (0 faults)
+        val (okClean, dtcsClean) = CanMessageParser.parseDtcResponse(listOf("18DAF1600359024A"))
+        assertTrue(okClean)
+        assertTrue(dtcsClean.isEmpty())
+
+        // 2. Real DA30 EPS frame with 1 confirmed historical DTC (U3003-1C, status 0x08) preceded by 7F1978 ResponsePending
+        val (okEps, dtcsEps) = CanMessageParser.parseDtcResponse(
+            listOf(
+                "18DAF130037F1978",
+                "18DAF13007590208F0031C08"
+            )
+        )
+        assertTrue(okEps)
+        assertEquals(1, dtcsEps.size)
+        assertEquals("U3003-1C", dtcsEps[0].code)
+        assertTrue(dtcsEps[0].isConfirmed)
+
+        // 3. Real DA07 multi-frame with only 0x40 (testNotCompletedThisOperationCycle) + 0x55 padding -> MUST report 0 genuine faults!
+        val (okBcm, dtcsBcm) = CanMessageParser.parseDtcResponse(
+            listOf(
+                "18DAF107102B5902CE1A4808",
+                "18DAF10721401A4908401A47",
+                "18DAF107220840084F084026",
+                "18DAF10723C3084017190840",
+                "18DAF10724171A0840171C08",
+                "18DAF1072540171E0840171F",
+                "18DAF1072608405555555555"
+            )
+        )
+        assertTrue(okBcm)
+        assertTrue(dtcsBcm.isEmpty())
     }
 }

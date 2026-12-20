@@ -32,6 +32,9 @@ import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.CanLogInfo
 import cz.helicode.hondaescanner.model.ConnectionStatus
+import cz.helicode.hondaescanner.model.DiscoveryScanState
+import cz.helicode.hondaescanner.model.DtcScanState
+import cz.helicode.hondaescanner.model.EcuDtcResult
 import cz.helicode.hondaescanner.model.SohTestResult
 import cz.helicode.hondaescanner.model.SohTestState
 import cz.helicode.hondaescanner.model.StatusMessage
@@ -40,6 +43,7 @@ import cz.helicode.hondaescanner.model.VehicleTelemetry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,6 +64,10 @@ import kotlin.math.roundToInt
 
 enum class DashboardTab {
     OVERVIEW,
+    BATTERY,
+    TEMPERATURES,
+    POWER,
+    VEHICLE,
     SOH_TEST,
     SETTINGS
 }
@@ -74,6 +82,9 @@ data class ScannerUiState(
     val selectedTab: DashboardTab = DashboardTab.OVERVIEW,
     val telemetry: VehicleTelemetry = VehicleTelemetry(),
     val sohTest: SohTestState = SohTestState(),
+    val dtcScan: DtcScanState = DtcScanState(),
+    val discoveryScan: DiscoveryScanState = DiscoveryScanState(),
+    val isDebugDiscoveryUnlocked: Boolean = false,
     val logInfo: CanLogInfo = CanLogInfo(),
     val currentLanguage: AppLanguage = AppLanguage.CZECH,
     val showCellsDialog: Boolean = false,
@@ -116,6 +127,11 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private var sohTestLastElapsedRealtimeMs: Long = 0L
     private var sohTestCycleCounter: Int = 0
     private var isEcu15Configured: Boolean = false
+    @Volatile
+    private var dtcScanRequested: Boolean = false
+    @Volatile
+    private var discoveryScanRequested: Boolean = false
+    private var versionTapCount: Int = 0
     private var lastEpochNotification: Long = 0L
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -154,6 +170,21 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         _uiState.update { it.copy(selectedTab = tab) }
         if (tab == DashboardTab.SETTINGS) {
             refreshLogInfo()
+        }
+    }
+
+    fun onAppVersionTapped() {
+        if (_uiState.value.isDebugDiscoveryUnlocked) return
+        versionTapCount++
+        val remaining = 10 - versionTapCount
+        when {
+            remaining <= 0 -> {
+                _uiState.update { it.copy(isDebugDiscoveryUnlocked = true) }
+                emitToast(R.string.debug_discovery_unlocked_toast, isLong = true)
+            }
+            remaining in 1..3 -> {
+                emitToast(app.getString(R.string.debug_discovery_countdown_toast, remaining), isLong = false)
+            }
         }
     }
 
@@ -229,12 +260,16 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun disconnectInternal() {
+        dtcScanRequested = false
+        discoveryScanRequested = false
         bluetoothClient.disconnect()
         CanTrafficLogger.stopLogging()
         _uiState.update {
             it.copy(
                 connectionStatus = ConnectionStatus.DISCONNECTED,
                 carConnected = false,
+                dtcScan = it.dtcScan.copy(isScanning = false),
+                discoveryScan = it.discoveryScan.copy(isRunning = false),
                 logInfo = CanTrafficLogger.getLogInfo(app)
             )
         }
@@ -267,6 +302,10 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             while (isActive) {
                 if (_uiState.value.sohTest.isRunning) {
                     runSohTestStep()
+                } else if (dtcScanRequested) {
+                    runDtcScan()
+                } else if (discoveryScanRequested) {
+                    runDiscoveryScan()
                 } else {
                     isEcu15Configured = false
                     var parsedCount = 0
@@ -276,6 +315,13 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                             parsedCount++
                         }
                         if (command.length <= 7) {
+                            delay(CanProtocol.COMMAND_DELAY_MS)
+                        }
+                        // Retry Maintenance Minder once while still on ECU 60 if car was asleep at connect
+                        if (command == "22702A" && !_uiState.value.telemetry.hasServiceIntervalData) {
+                            if (sendAndParseCanCommand("227060")) {
+                                parsedCount++
+                            }
                             delay(CanProtocol.COMMAND_DELAY_MS)
                         }
                     }
@@ -346,7 +392,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         if (rawLines.isEmpty()) return false
 
         val payload = CanMessageParser.reassembleResponse(rawLines)
-        val result = CanMessageParser.parsePayload(_uiState.value.telemetry, payload)
+        val sourceEcu = CanMessageParser.extractSourceEcu(rawLines)
+        val result = CanMessageParser.parsePayload(_uiState.value.telemetry, payload, sourceEcu)
 
         if (result.detectedVin != null) {
             settingsRepository.saveVin(result.detectedVin)
@@ -446,6 +493,11 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 sendAndParseCanCommand("22202C")
                 sendAndParseCanCommand("222028")
 
+                CanProtocol.ECU_16_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
+                sendAndParseCanCommand("222028")
+                sendAndParseCanCommand("22202C")
+                sendAndParseCanCommand("22202A")
+
                 CanProtocol.ECU_02_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
                 sendAndParseCanCommand("222114")
                 sendAndParseCanCommand("222116")
@@ -469,6 +521,271 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
 
         delay(300L)
+    }
+
+    private suspend fun runDiscoveryScan() {
+        val total = CanProtocol.TOTAL_DISCOVERY_COMMANDS
+        var completed = 0
+        var probed = 0
+        var hits = 0
+        val aliveEcus = mutableListOf<String>()
+
+        CanTrafficLogger.logInfo(
+            "[DISCOVERY_SCAN_START] Read-only UDS ECU & DID discovery scan ($total commands across ${CanProtocol.DISCOVERY_ECU_PROBES.size} ECUs)"
+        )
+
+        try {
+            for (probe in CanProtocol.DISCOVERY_ECU_PROBES) {
+                if (!currentCoroutineContext().isActive) return
+
+                for (hdrCmd in probe.headerCommands) {
+                    if (!currentCoroutineContext().isActive) return
+                    bluetoothClient.sendCommandAndReadLines(
+                        command = hdrCmd,
+                        timeoutMs = CanProtocol.COMMAND_RESPONSE_TIMEOUT_MS
+                    )
+                    delay(20L)
+                }
+
+                var ecuResponded = false
+                for ((index, cmd) in probe.commands.withIndex()) {
+                    if (!currentCoroutineContext().isActive) return
+
+                    val rawLines = bluetoothClient.sendCommandAndReadLines(
+                        command = cmd,
+                        timeoutMs = 450L
+                    )
+                    val payload = CanMessageParser.reassembleResponse(rawLines)
+                    val kind = CanMessageParser.classifyDiscoveryResponse(cmd, payload)
+                    probed++
+                    completed++
+
+                    when (kind) {
+                        CanMessageParser.DiscoveryResponseKind.POSITIVE -> {
+                            hits++
+                            if (!ecuResponded) {
+                                ecuResponded = true
+                                aliveEcus.add("DA${probe.ecuHex} (${probe.name})")
+                            }
+                            CanTrafficLogger.logInfo(
+                                "[DISCOVERY_HIT] ECU=DA${probe.ecuHex} (${probe.name}) CMD=$cmd PAYLOAD=$payload"
+                            )
+                        }
+                        CanMessageParser.DiscoveryResponseKind.NEGATIVE_UDS -> {
+                            if (!ecuResponded) {
+                                ecuResponded = true
+                                aliveEcus.add("DA${probe.ecuHex} (${probe.name})")
+                            }
+                            CanTrafficLogger.logInfo(
+                                "[DISCOVERY_NEG] ECU=DA${probe.ecuHex} (${probe.name}) CMD=$cmd PAYLOAD=$payload"
+                            )
+                        }
+                        CanMessageParser.DiscoveryResponseKind.NO_ANSWER -> {
+                            if (probe.skipRestIfNoAnswer && index == 0) {
+                                completed += (probe.commands.size - 1)
+                                _uiState.update { state ->
+                                    state.copy(
+                                        discoveryScan = state.discoveryScan.copy(
+                                            completedCommands = completed,
+                                            totalCommands = total
+                                        )
+                                    )
+                                }
+                                break
+                            }
+                        }
+                    }
+
+                    _uiState.update { state ->
+                        state.copy(
+                            discoveryScan = state.discoveryScan.copy(
+                                completedCommands = completed,
+                                totalCommands = total
+                            )
+                        )
+                    }
+                    delay(25L)
+                }
+            }
+
+            CanTrafficLogger.logInfo(
+                "[DISCOVERY_SCAN_DONE] hits=$hits, probed=$probed, aliveEcus=${aliveEcus.joinToString(", ")}"
+            )
+            _uiState.update { state ->
+                state.copy(
+                    discoveryScan = DiscoveryScanState(
+                        isRunning = false,
+                        completedCommands = total,
+                        totalCommands = total,
+                        lastHitCount = hits,
+                        lastProbedCount = probed
+                    ),
+                    logInfo = CanTrafficLogger.getLogInfo(app)
+                )
+            }
+            emitToast(app.getString(R.string.discovery_scan_done_toast, hits), isLong = true)
+        } finally {
+            discoveryScanRequested = false
+            _uiState.update { state ->
+                if (state.discoveryScan.isRunning) {
+                    state.copy(discoveryScan = state.discoveryScan.copy(isRunning = false))
+                } else state
+            }
+        }
+    }
+
+    fun onRunDiscoveryScanClicked() {
+        val state = _uiState.value
+        if (!state.carConnected || state.isDemoMode) {
+            emitToast(R.string.discovery_scan_not_connected, isLong = false)
+            return
+        }
+        if (state.sohTest.isRunning) {
+            emitToast(R.string.discovery_scan_soh_running, isLong = false)
+            return
+        }
+        if (state.discoveryScan.isRunning || discoveryScanRequested) {
+            return
+        }
+        discoveryScanRequested = true
+        _uiState.update {
+            it.copy(
+                discoveryScan = DiscoveryScanState(
+                    isRunning = true,
+                    completedCommands = 0,
+                    totalCommands = CanProtocol.TOTAL_DISCOVERY_COMMANDS
+                )
+            )
+        }
+        emitToast(R.string.discovery_scan_started_toast, isLong = false)
+    }
+
+    private suspend fun runDtcScan() {
+        val targets = CanProtocol.DTC_SCAN_ECUS
+        val total = targets.size
+        val results = mutableListOf<EcuDtcResult>()
+
+        CanTrafficLogger.logInfo("[DTC_SCAN_START] Scanning $total Honda e ECUs (UDS 19 02 0F)")
+
+        try {
+            for ((idx, target) in targets.withIndex()) {
+                if (!currentCoroutineContext().isActive) return
+
+                for (hdrCmd in target.headerCommands) {
+                    if (!currentCoroutineContext().isActive) return
+                    bluetoothClient.sendCommandAndReadLines(
+                        command = hdrCmd,
+                        timeoutMs = CanProtocol.COMMAND_RESPONSE_TIMEOUT_MS
+                    )
+                    delay(20L)
+                }
+
+                val rawLines = bluetoothClient.sendCommandAndReadLines(
+                    command = "19020F",
+                    timeoutMs = CanProtocol.DTC_RESPONSE_TIMEOUT_MS
+                )
+                val (responded, dtcs) = CanMessageParser.parseDtcResponse(rawLines)
+                results.add(
+                    EcuDtcResult(
+                        ecuHex = target.ecuHex,
+                        ecuNameRes = target.nameRes,
+                        dtcs = dtcs,
+                        responded = responded
+                    )
+                )
+
+                CanTrafficLogger.logInfo(
+                    "[DTC_SCAN] ECU=DA${target.ecuHex} responded=$responded dtcs=${dtcs.joinToString(",") { it.code }.ifEmpty { "NONE" }}"
+                )
+
+                _uiState.update { state ->
+                    state.copy(
+                        dtcScan = state.dtcScan.copy(
+                            completedEcus = idx + 1,
+                            totalEcus = total
+                        )
+                    )
+                }
+                delay(30L)
+            }
+
+            val totalFaults = results.sumOf { it.dtcs.size }
+            CanTrafficLogger.logInfo("[DTC_SCAN_DONE] totalFaults=$totalFaults across $total ECUs")
+
+            _uiState.update { state ->
+                state.copy(
+                    dtcScan = DtcScanState(
+                        isScanning = false,
+                        completedEcus = total,
+                        totalEcus = total,
+                        results = results,
+                        showDialog = true
+                    ),
+                    logInfo = CanTrafficLogger.getLogInfo(app)
+                )
+            }
+        } finally {
+            dtcScanRequested = false
+            _uiState.update { state ->
+                if (state.dtcScan.isScanning) {
+                    state.copy(dtcScan = state.dtcScan.copy(isScanning = false))
+                } else state
+            }
+        }
+    }
+
+    fun onReadDtcClicked() {
+        val state = _uiState.value
+        if (state.isDemoMode) {
+            val demoResults = CanProtocol.DTC_SCAN_ECUS.map { target ->
+                EcuDtcResult(
+                    ecuHex = target.ecuHex,
+                    ecuNameRes = target.nameRes,
+                    dtcs = emptyList(),
+                    responded = true
+                )
+            }
+            _uiState.update {
+                it.copy(
+                    dtcScan = DtcScanState(
+                        isScanning = false,
+                        completedEcus = demoResults.size,
+                        totalEcus = demoResults.size,
+                        results = demoResults,
+                        showDialog = true
+                    )
+                )
+            }
+            return
+        }
+        if (!state.carConnected) {
+            emitToast(R.string.dtc_not_connected, isLong = false)
+            return
+        }
+        if (state.sohTest.isRunning) {
+            emitToast(R.string.dtc_soh_running, isLong = false)
+            return
+        }
+        if (state.dtcScan.isScanning || dtcScanRequested) {
+            return
+        }
+        dtcScanRequested = true
+        _uiState.update {
+            it.copy(
+                dtcScan = DtcScanState(
+                    isScanning = true,
+                    completedEcus = 0,
+                    totalEcus = CanProtocol.DTC_SCAN_ECUS.size,
+                    results = it.dtcScan.results,
+                    showDialog = false
+                )
+            )
+        }
+        emitToast(R.string.dtc_scan_started_toast, isLong = false)
+    }
+
+    fun dismissDtcDialog() {
+        _uiState.update { it.copy(dtcScan = it.dtcScan.copy(showDialog = false)) }
     }
 
     // endregion
@@ -723,6 +1040,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 connectionStatus = ConnectionStatus.DISCONNECTED,
                 telemetry = VehicleTelemetry(),
                 sohTest = SohTestState(),
+                dtcScan = DtcScanState(),
                 statusMessage = StatusMessage.Idle
             )
         }

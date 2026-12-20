@@ -50,6 +50,8 @@ fun SettingsTab(
     themeMode: AppThemeMode,
     selectedIcon: AppIconColor,
     scrollState: ScrollState = rememberScrollState(),
+    onRunDiscoveryScan: () -> Unit,
+    onAppVersionTapped: () -> Unit,
     onToggleDemo: () -> Unit,
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
@@ -129,6 +131,42 @@ fun SettingsTab(
                 onClick = onShareLog,
                 enabled = logInfo.exists
             )
+
+            if (uiState.isDebugDiscoveryUnlocked) {
+                Spacer(modifier = Modifier.height(10.dp))
+
+                val scan = uiState.discoveryScan
+                val scanButtonText = if (scan.isRunning) {
+                    stringResource(
+                        R.string.discovery_scan_running_button,
+                        scan.completedCommands,
+                        scan.totalCommands.coerceAtLeast(1)
+                    )
+                } else {
+                    stringResource(R.string.discovery_scan_button)
+                }
+                HondaActionButton(
+                    text = scanButtonText,
+                    onClick = onRunDiscoveryScan,
+                    enabled = !scan.isRunning,
+                    containerColor = colors.highlight,
+                    contentColor = colors.accent
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                val scanHintText = if (scan.lastHitCount != null && !scan.isRunning) {
+                    stringResource(R.string.discovery_scan_last_result, scan.lastHitCount, scan.lastProbedCount)
+                } else {
+                    stringResource(R.string.discovery_scan_desc)
+                }
+                Text(
+                    text = scanHintText,
+                    color = if (scan.lastHitCount != null && !scan.isRunning) colors.regen else colors.textSecondary,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp
+                )
+            }
         }
 
         // 3. LANGUAGE CARD
@@ -227,7 +265,10 @@ fun SettingsTab(
         ) {
             MetricRow(
                 label = stringResource(R.string.about_app_label),
-                value = stringResource(R.string.about_app_value_format, BuildConfig.VERSION_NAME)
+                value = stringResource(R.string.about_app_value_format, BuildConfig.VERSION_NAME),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onAppVersionTapped)
             )
             MetricRow(
                 label = stringResource(R.string.about_author_label),

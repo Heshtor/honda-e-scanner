@@ -28,10 +28,11 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 
 ## ✨ Features
 
-* **Battery & Range:** Real-time SoC (dashboard display, internal BMS SoC, and min/max cells), cell voltages (min/max/spread across 96 cells with live detail view), battery State of Health (SoH % and Ah), usable net energy (kWh), and dashboard range.
-* **Power & Charging:** Live traction power (kW), BMS max discharge & regen power limits (kW), pack voltage (V), OBC DC-link & AC mains voltage (V), current (A), instant consumption (kWh/100km), and automatic AC (Type 2) vs DC (CCS fast charging) detection with charging rate.
-* **Temperatures & 12V Battery:** Traction battery temperatures (min/max/spread with 6 module detail view), battery coolant loop temperature, ambient & cabin temperature, motor & inverter temperatures, OBC (A/B) & DC/AC charging pin temperatures, and 12V auxiliary battery BMS voltage & IBS SoC/current.
-* **Vehicle Telemetry:** Odometer (ODO), vehicle speed, electric motor RPM & torque (Nm), drive mode (P/D/R/N), and VIN readout.
+* **Swipeable Tabbed Dashboard:** Cleanly organized into 5 bottom navigation tabs (*Overview*, *Battery*, *Temps*, *Power*, *Vehicle*) with horizontal swipe navigation, preserved scroll positions, and one-tap *SoH Test* and *Settings* shortcuts in the top bar.
+* **Full 192-Cell Battery & Range:** Real-time SoC (dashboard display, internal BMS SoC, and min/max across all 192 cells), full 192-cell voltages, battery State of Health (SoH % and Ah), remaining usable energy (kWh), and dashboard range.
+* **Power & Charging:** Live traction power (kW), BMS max discharge & regen power limits (kW), pack voltage (V), OBC DC-link & AC mains voltage (V), current (A), instant consumption (kWh/100 km), and automatic AC (Type 2) vs DC (CCS fast charging) detection with charging rate.
+* **Temperatures & 12V Battery:** Traction battery temperatures across all 12 module sensors (Bank A + Bank B detail view), battery coolant loop temperature, ambient & cabin temperature, motor & inverter temperatures, OBC (A/B) & DC/AC charging pin temperatures, and 12V auxiliary battery BMS voltage & IBS SoC/current.
+* **Vehicle Info, Maintenance & DTC Diagnostics:** Odometer (ODO), VIN readout, Maintenance Minder service interval countdowns (inspection, cabin filter, brake fluid, reduction gear oil), and one-tap UDS fault code (DTC) scan across all 10 Honda e ECUs.
 * **Battery SoH Test Mode:** Real-world capacity measurement during driving (energy integration, ODO distance, live $\Delta\text{SoC}$, and net capacity calculation vs 28.5 kWh nominal).
 * **Smart Adaptive Polling:** Dynamic priority CAN scheduling ensuring high-rate energy integration during tests while safely polling secondary telemetry.
 * **Customizable App Icons:** Choose from 6 app launcher icons in Settings to match your Honda e exterior paint color (White, Black, Grey, Red, Blue, Yellow).
