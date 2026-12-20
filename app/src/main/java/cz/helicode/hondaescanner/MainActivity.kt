@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -23,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,15 +35,19 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import cz.helicode.hondaescanner.data.prefs.AppIconManager
 import cz.helicode.hondaescanner.data.prefs.SettingsRepository
+import cz.helicode.hondaescanner.data.update.AppUpdateManager
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.ToastEvent
+import cz.helicode.hondaescanner.ui.components.AppUpdateDialog
 import cz.helicode.hondaescanner.ui.components.BrandedToastOverlay
 import cz.helicode.hondaescanner.ui.screens.DashboardScreen
 import cz.helicode.hondaescanner.ui.screens.DeviceSelectionScreen
 import cz.helicode.hondaescanner.ui.theme.HondaEScannerTheme
+import cz.helicode.hondaescanner.viewmodel.AppUpdateViewModel
 import cz.helicode.hondaescanner.viewmodel.DeviceSelectionViewModel
 import cz.helicode.hondaescanner.viewmodel.ScannerViewModel
 import kotlinx.coroutines.flow.merge
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -118,8 +124,11 @@ class MainActivity : ComponentActivity() {
         val navController = rememberNavController()
         val deviceVm: DeviceSelectionViewModel = viewModel()
         val scannerVm: ScannerViewModel = viewModel()
+        val updateVm: AppUpdateViewModel = viewModel()
+        val updateState by updateVm.uiState.collectAsStateWithLifecycle()
 
         var activeToast by remember { mutableStateOf<ToastEvent?>(null) }
+        var pendingInstallApk by remember { mutableStateOf<File?>(null) }
 
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -127,15 +136,68 @@ class MainActivity : ComponentActivity() {
             deviceVm.refreshPairedDevices()
         }
 
+        val unknownSourcesLauncher = rememberLauncherForActivityResult(
+            contract = ActivityResultContracts.StartActivityForResult()
+        ) {
+            val pending = pendingInstallApk
+            if (pending != null && packageManager.canRequestPackageInstalls()) {
+                pendingInstallApk = null
+                updateVm.setNeedsInstallPermissionHint(false)
+                runCatching {
+                    startActivity(AppUpdateManager.buildInstallIntent(this@MainActivity, pending))
+                }.onFailure {
+                    activeToast = ToastEvent(
+                        message = getString(R.string.update_install_failed_toast),
+                        isLong = true
+                    )
+                }
+            }
+        }
+
+        val launchApkInstaller: (File) -> Unit = { apkFile ->
+            if (packageManager.canRequestPackageInstalls()) {
+                pendingInstallApk = null
+                updateVm.setNeedsInstallPermissionHint(false)
+                runCatching {
+                    startActivity(AppUpdateManager.buildInstallIntent(this@MainActivity, apkFile))
+                }.onFailure {
+                    activeToast = ToastEvent(
+                        message = getString(R.string.update_install_failed_toast),
+                        isLong = true
+                    )
+                }
+            } else {
+                pendingInstallApk = apkFile
+                updateVm.setNeedsInstallPermissionHint(true)
+                activeToast = ToastEvent(
+                    message = getString(R.string.update_permission_required_toast),
+                    isLong = true
+                )
+                runCatching {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        "package:$packageName".toUri()
+                    )
+                    unknownSourcesLauncher.launch(intent)
+                }.onFailure {
+                    activeToast = ToastEvent(
+                        message = getString(R.string.update_install_failed_toast),
+                        isLong = true
+                    )
+                }
+            }
+        }
+
         LaunchedEffect(Unit) {
             val missing = requiredPermissions()
             if (missing.isNotEmpty()) {
                 permissionLauncher.launch(missing)
             }
+            updateVm.checkOnStartupOnce()
         }
 
-        LaunchedEffect(deviceVm, scannerVm) {
-            merge(deviceVm.toastEvents, scannerVm.toastEvents).collect { event ->
+        LaunchedEffect(deviceVm, scannerVm, updateVm) {
+            merge(deviceVm.toastEvents, scannerVm.toastEvents, updateVm.toastEvents).collect { event ->
                 activeToast = event
             }
         }
@@ -234,9 +296,27 @@ class MainActivity : ComponentActivity() {
                         },
                         onSelectLanguage = { lang -> scannerVm.onLanguageSelected(lang, this@MainActivity) },
                         onSelectTheme = scannerVm::onThemeModeSelected,
-                        onSelectAppIcon = scannerVm::onAppIconSelected
+                        onSelectAppIcon = scannerVm::onAppIconSelected,
+                        isCheckingUpdate = updateState.isChecking,
+                        onCheckForUpdates = { updateVm.checkForUpdates(isManual = true) }
                     )
                 }
+            }
+
+            if (updateState.showDialog && updateState.availableUpdate != null) {
+                AppUpdateDialog(
+                    updateState = updateState,
+                    onUpdateClick = {
+                        updateVm.startDownloadAndInstall(onReadyToInstall = launchApkInstaller)
+                    },
+                    onCancelDownload = updateVm::cancelDownload,
+                    onOpenReleasePage = { url ->
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+                        }
+                    },
+                    onDismiss = updateVm::dismissDialog
+                )
             }
 
             BrandedToastOverlay(

@@ -111,7 +111,9 @@ fun DashboardScreen(
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onSelectAppIcon: (AppIconColor) -> Unit
+    onSelectAppIcon: (AppIconColor) -> Unit,
+    isCheckingUpdate: Boolean = false,
+    onCheckForUpdates: () -> Unit = {}
 ) {
     val colors = HondaTheme.colors
     val context = LocalContext.current
@@ -353,6 +355,8 @@ fun DashboardScreen(
                         onSelectLanguage = onSelectLanguage,
                         onSelectTheme = onSelectTheme,
                         onSelectAppIcon = onSelectAppIcon,
+                        isCheckingUpdate = isCheckingUpdate,
+                        onCheckForUpdates = onCheckForUpdates,
                         onOpenWebsite = {
                             runCatching {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, "https://helicode.cz".toUri()))

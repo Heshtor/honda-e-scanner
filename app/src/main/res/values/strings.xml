@@ -253,6 +253,29 @@
     <string name="about_libraries_label">Used Libraries &amp; Credits:</string>
     <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Lifecycle &amp; Navigation (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Open GitHub Repository</string>
+    <string name="settings_check_updates_button">🔄 Check for updates</string>
+    <string name="settings_checking_updates_button">⏳ Checking for updates…</string>
+
+    <!-- In-App GitHub Updates -->
+    <string name="update_dialog_title">Update Available</string>
+    <string name="update_dialog_desc">A newer version of Honda e Scanner is available on GitHub. You can download and install it directly from the app.</string>
+    <string name="update_version_transition">v%1$s  →  v%2$s</string>
+    <string name="update_package_size">Package size: %1$s</string>
+    <string name="update_whats_new">What\'s new:</string>
+    <string name="update_open_release_link">View release on GitHub ↗</string>
+    <string name="update_downloading_progress">Downloading update… %1$d %% (%2$s / %3$s)</string>
+    <string name="update_downloading_indeterminate">Downloading update…</string>
+    <string name="update_permission_hint">To install updates, allow "Install unknown apps" for Honda e Scanner in system settings.</string>
+    <string name="update_permission_required_toast">Allow installing from this source and the update installer will launch automatically.</string>
+    <string name="update_download_failed">Failed to download update. Please try again or open GitHub.</string>
+    <string name="update_install_failed_toast">Could not launch the update installer.</string>
+    <string name="update_btn_update">Update</string>
+    <string name="update_btn_install">Install</string>
+    <string name="update_btn_retry">Retry</string>
+    <string name="update_btn_later">Later</string>
+    <string name="update_btn_cancel">Cancel</string>
+    <string name="update_up_to_date_toast">You are running the latest version (v%1$s).</string>
+    <string name="update_check_failed_toast">Failed to check for updates. Please check your internet connection.</string>
 
     <!-- Cell Voltages, Temperatures & DTC Dialogs -->
     <string name="cells_no_data">No individual cell voltage data loaded yet.</string>

@@ -38,6 +38,7 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 * **Customizable App Icons:** Choose from 6 app launcher icons in Settings to match your Honda e exterior paint color (White, Black, Grey, Red, Blue, Yellow).
 * **CAN Logger & Export:** Records raw CAN traffic with one-tap export and share via Android FileProvider.
 * **Offline Demo Mode:** Built-in interactive simulation with synthetic Honda e telemetry and SoH drive test (no car needed).
+* **In-App GitHub Update Checker:** Automatically checks GitHub Releases on startup (and on demand in Settings) and lets you download and install newer versions directly from the app.
 * **Dual Theme & Languages:** Modern Dark & Light modes with full English and Czech support.
 
 ---

@@ -57,6 +57,8 @@ fun SettingsTab(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
     onSelectAppIcon: (AppIconColor) -> Unit,
+    isCheckingUpdate: Boolean = false,
+    onCheckForUpdates: () -> Unit = {},
     onOpenWebsite: () -> Unit,
     onOpenGitHub: () -> Unit
 ) {
@@ -305,6 +307,20 @@ fun SettingsTab(
             )
 
             Spacer(modifier = Modifier.height(14.dp))
+
+            HondaActionButton(
+                text = if (isCheckingUpdate) {
+                    stringResource(R.string.settings_checking_updates_button)
+                } else {
+                    stringResource(R.string.settings_check_updates_button)
+                },
+                onClick = onCheckForUpdates,
+                enabled = !isCheckingUpdate,
+                containerColor = colors.highlight,
+                contentColor = colors.accent
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
 
             HondaActionButton(
                 text = stringResource(R.string.settings_github_button),

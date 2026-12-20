@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,17 +47,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cz.helicode.hondaescanner.BuildConfig
 import cz.helicode.hondaescanner.R
+import cz.helicode.hondaescanner.data.update.AppUpdateManager
 import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.EcuDtcResult
 import cz.helicode.hondaescanner.model.ToastEvent
 import cz.helicode.hondaescanner.model.VehicleTelemetry
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
+import cz.helicode.hondaescanner.viewmodel.AppUpdateUiState
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
@@ -563,4 +573,411 @@ fun DtcDialog(
             }
         }
     )
+}
+
+@Composable
+fun AppUpdateDialog(
+    updateState: AppUpdateUiState,
+    onUpdateClick: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onOpenReleasePage: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val update = updateState.availableUpdate ?: return
+    val colors = HondaTheme.colors
+    val sizeText = AppUpdateManager.formatBytesMb(update.apkSizeBytes)
+
+    AlertDialog(
+        onDismissRequest = {
+            if (!updateState.isDownloading) {
+                onDismiss()
+            }
+        },
+        containerColor = colors.card,
+        titleContentColor = colors.accent,
+        textContentColor = colors.textPrimary,
+        title = {
+            Text(
+                text = stringResource(R.string.update_dialog_title),
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = colors.highlight,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.update_version_transition,
+                                BuildConfig.VERSION_NAME,
+                                update.versionName
+                            ),
+                            color = colors.accent,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (sizeText.isNotEmpty()) {
+                            Text(
+                                text = stringResource(R.string.update_package_size, sizeText),
+                                color = colors.textSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    text = stringResource(R.string.update_dialog_desc),
+                    color = colors.textPrimary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp
+                )
+
+                if (update.releaseNotes.isNotBlank()) {
+                    HorizontalDivider(thickness = 0.5.dp, color = colors.navDivider)
+                    Text(
+                        text = stringResource(R.string.update_whats_new),
+                        color = colors.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    GitHubMarkdownText(markdown = update.releaseNotes)
+                }
+
+                if (updateState.isDownloading) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val total = updateState.totalBytes
+                        val downloaded = updateState.downloadedBytes
+                        if (total > 0L) {
+                            val fraction = (downloaded.toFloat() / total.toFloat()).coerceIn(0f, 1f)
+                            val pct = (fraction * 100f).toInt()
+                            LinearProgressIndicator(
+                                progress = { fraction },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = colors.accent,
+                                trackColor = colors.highlight
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.update_downloading_progress,
+                                    pct,
+                                    AppUpdateManager.formatBytesMb(downloaded),
+                                    AppUpdateManager.formatBytesMb(total)
+                                ),
+                                color = colors.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        } else {
+                            LinearProgressIndicator(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = colors.accent,
+                                trackColor = colors.highlight
+                            )
+                            Text(
+                                text = stringResource(R.string.update_downloading_indeterminate),
+                                color = colors.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                if (updateState.needsInstallPermissionHint) {
+                    Text(
+                        text = stringResource(R.string.update_permission_hint),
+                        color = colors.accent,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp
+                    )
+                }
+
+                if (updateState.errorMessage != null) {
+                    Text(
+                        text = updateState.errorMessage,
+                        color = colors.warning,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                if (!updateState.isDownloading) {
+                    Text(
+                        text = stringResource(R.string.update_open_release_link),
+                        color = colors.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clickable { onOpenReleasePage(update.releaseUrl) }
+                            .padding(vertical = 2.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (updateState.isDownloading) {
+                TextButton(onClick = onCancelDownload) {
+                    Text(
+                        text = stringResource(R.string.update_btn_cancel),
+                        color = colors.warning,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            } else {
+                val primaryLabel = when {
+                    updateState.errorMessage != null -> stringResource(R.string.update_btn_retry)
+                    updateState.downloadedApkFile != null -> stringResource(R.string.update_btn_install)
+                    else -> stringResource(R.string.update_btn_update)
+                }
+                TextButton(onClick = onUpdateClick) {
+                    Text(
+                        text = primaryLabel,
+                        color = colors.accent,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        },
+        dismissButton = {
+            if (!updateState.isDownloading) {
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.update_btn_later),
+                        color = colors.textSecondary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun GitHubMarkdownText(markdown: String) {
+    val colors = HondaTheme.colors
+    val lines = remember(markdown) { markdown.replace("\r\n", "\n").lines() }
+
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        lines.forEachIndexed { index, rawLine ->
+            val trimmed = rawLine.trim()
+            when {
+                trimmed.isEmpty() -> {
+                    if (index > 0 && index < lines.lastIndex) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                    }
+                }
+                trimmed == "---" || trimmed == "***" -> {
+                    HorizontalDivider(
+                        thickness = 0.5.dp,
+                        color = colors.navDivider,
+                        modifier = Modifier.padding(vertical = 2.dp)
+                    )
+                }
+                trimmed.startsWith("# ") || trimmed.startsWith("## ") -> {
+                    val headingText = trimmed.removePrefix("## ").removePrefix("# ").trim()
+                    if (index > 0) Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = parseInlineMarkdown(
+                            text = headingText,
+                            boldColor = colors.textPrimary,
+                            codeBg = colors.highlight,
+                            codeColor = colors.accent,
+                            linkColor = colors.accent
+                        ),
+                        color = colors.textPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 19.sp
+                    )
+                }
+                trimmed.startsWith("### ") -> {
+                    val subheadingText = trimmed.removePrefix("### ").trim()
+                    if (index > 0) Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = parseInlineMarkdown(
+                            text = subheadingText,
+                            boldColor = colors.textPrimary,
+                            codeBg = colors.highlight,
+                            codeColor = colors.accent,
+                            linkColor = colors.accent
+                        ),
+                        color = colors.textPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        lineHeight = 18.sp
+                    )
+                }
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                    val bulletBody = trimmed.substring(2).trim()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "•",
+                            color = colors.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            lineHeight = 17.sp
+                        )
+                        Text(
+                            text = parseInlineMarkdown(
+                                text = bulletBody,
+                                boldColor = colors.textPrimary,
+                                codeBg = colors.highlight,
+                                codeColor = colors.accent,
+                                linkColor = colors.accent
+                            ),
+                            color = colors.textSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+                else -> {
+                    Text(
+                        text = parseInlineMarkdown(
+                            text = trimmed,
+                            boldColor = colors.textPrimary,
+                            codeBg = colors.highlight,
+                            codeColor = colors.accent,
+                            linkColor = colors.accent
+                        ),
+                        color = colors.textSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun parseInlineMarkdown(
+    text: String,
+    boldColor: Color,
+    codeBg: Color,
+    codeColor: Color,
+    linkColor: Color
+): AnnotatedString = buildAnnotatedString {
+    appendInlineMarkdown(
+        text = text,
+        boldColor = boldColor,
+        codeBg = codeBg,
+        codeColor = codeColor,
+        linkColor = linkColor
+    )
+}
+
+private fun AnnotatedString.Builder.appendInlineMarkdown(
+    text: String,
+    boldColor: Color,
+    codeBg: Color,
+    codeColor: Color,
+    linkColor: Color
+) {
+    var i = 0
+    val n = text.length
+    while (i < n) {
+        // Bold: **...** (supports nested `code` and *italic*)
+        if (i + 1 < n && text[i] == '*' && text[i + 1] == '*') {
+            val end = text.indexOf("**", startIndex = i + 2)
+            if (end > i + 2) {
+                withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = boldColor)) {
+                    appendInlineMarkdown(
+                        text = text.substring(i + 2, end),
+                        boldColor = boldColor,
+                        codeBg = codeBg,
+                        codeColor = codeColor,
+                        linkColor = linkColor
+                    )
+                }
+                i = end + 2
+                continue
+            }
+        }
+        // Inline code: `...`
+        if (text[i] == '`') {
+            val end = text.indexOf('`', startIndex = i + 1)
+            if (end > i + 1) {
+                withStyle(
+                    SpanStyle(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 11.5.sp,
+                        color = codeColor,
+                        background = codeBg
+                    )
+                ) {
+                    append(text.substring(i + 1, end))
+                }
+                i = end + 1
+                continue
+            }
+        }
+        // Italic: *...*
+        if (text[i] == '*' && (i + 1 < n && text[i + 1] != '*' && !text[i + 1].isWhitespace())) {
+            val end = findClosingSingleAsterisk(text, i + 1)
+            if (end > i + 1) {
+                withStyle(SpanStyle(fontStyle = FontStyle.Italic)) {
+                    appendInlineMarkdown(
+                        text = text.substring(i + 1, end),
+                        boldColor = boldColor,
+                        codeBg = codeBg,
+                        codeColor = codeColor,
+                        linkColor = linkColor
+                    )
+                }
+                i = end + 1
+                continue
+            }
+        }
+        // Markdown link: [label](url)
+        if (text[i] == '[') {
+            val closeBracket = text.indexOf(']', startIndex = i + 1)
+            if (closeBracket > i + 1 && closeBracket + 1 < n && text[closeBracket + 1] == '(') {
+                val closeParen = text.indexOf(')', startIndex = closeBracket + 2)
+                if (closeParen > closeBracket + 2) {
+                    withStyle(SpanStyle(color = linkColor, fontWeight = FontWeight.Medium)) {
+                        append(text.substring(i + 1, closeBracket))
+                    }
+                    i = closeParen + 1
+                    continue
+                }
+            }
+        }
+        append(text[i])
+        i++
+    }
+}
+
+private fun findClosingSingleAsterisk(text: String, start: Int): Int {
+    var j = start
+    val n = text.length
+    while (j < n) {
+        if (text[j] == '*') {
+            if (j + 1 < n && text[j + 1] == '*') {
+                j += 2
+                continue
+            }
+            if (!text[j - 1].isWhitespace()) {
+                return j
+            }
+        }
+        j++
+    }
+    return -1
 }

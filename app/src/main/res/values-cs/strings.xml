@@ -253,6 +253,29 @@
     <string name="about_libraries_label">Použité knihovny a licence:</string>
     <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Lifecycle &amp; Navigation (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Otevřít GitHub repozitář</string>
+    <string name="settings_check_updates_button">🔄 Zkontrolovat aktualizace</string>
+    <string name="settings_checking_updates_button">⏳ Kontroluji aktualizace…</string>
+
+    <!-- In-App GitHub Updates -->
+    <string name="update_dialog_title">Nová verze aplikace</string>
+    <string name="update_dialog_desc">Na GitHubu je dostupná novější verze aplikace Honda e Scanner. Můžete ji stáhnout a aktualizovat přímo z aplikace.</string>
+    <string name="update_version_transition">v%1$s  →  v%2$s</string>
+    <string name="update_package_size">Velikost instalačního balíčku: %1$s</string>
+    <string name="update_whats_new">Co je nového:</string>
+    <string name="update_open_release_link">Otevřít vydání na GitHubu ↗</string>
+    <string name="update_downloading_progress">Stahování aktualizace… %1$d %% (%2$s / %3$s)</string>
+    <string name="update_downloading_indeterminate">Stahování aktualizace…</string>
+    <string name="update_permission_hint">Pro instalaci aktualizace povolte v nastavení systému „Povolit z tohoto zdroje“ pro Honda e Scanner.</string>
+    <string name="update_permission_required_toast">Povolte instalaci z tohoto zdroje, poté se instalace automaticky spustí.</string>
+    <string name="update_download_failed">Nepodařilo se stáhnout aktualizaci. Zkuste to znovu nebo otevřete GitHub.</string>
+    <string name="update_install_failed_toast">Nepodařilo se spustit instalátor aktualizace.</string>
+    <string name="update_btn_update">Aktualizovat</string>
+    <string name="update_btn_install">Instalovat</string>
+    <string name="update_btn_retry">Zkusit znovu</string>
+    <string name="update_btn_later">Později</string>
+    <string name="update_btn_cancel">Zrušit</string>
+    <string name="update_up_to_date_toast">Používáte nejnovější verzi aplikace (v%1$s).</string>
+    <string name="update_check_failed_toast">Nepodařilo se zkontrolovat aktualizace. Zkontrolujte připojení k internetu.</string>
 
     <!-- Cell Voltages, Temperatures & DTC Dialogs -->
     <string name="cells_no_data">Zatím nebyla načtena data jednotlivých článků.</string>

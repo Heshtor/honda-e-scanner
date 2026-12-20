@@ -24,6 +24,9 @@ class SettingsRepository(private val context: Context) {
         const val KEY_APP_ICON = "pref_app_icon"
         const val KEY_APP_LANGUAGE = "pref_app_language"
         const val KEY_VIN = "vehicle_vin"
+        const val KEY_UPDATE_LAST_CHECK_MS = "update_last_check_ms"
+        const val KEY_UPDATE_CACHED_TAG = "update_github_cached_tag"
+        const val KEY_UPDATE_CACHED_JSON = "update_github_cached_json"
         private const val LAST_DEVICE_PREFS = "MainActivity"
         private const val KEY_DEVICE_NAME = "device_name"
         private const val KEY_DEVICE_MAC = "device_mac"
@@ -143,6 +146,24 @@ class SettingsRepository(private val context: Context) {
         lastDevicePrefs.edit {
             putString(KEY_DEVICE_NAME, device.name)
             putString(KEY_DEVICE_MAC, device.macAddress)
+        }
+    }
+
+    fun getLastUpdateCheckMs(): Long = prefs.getLong(KEY_UPDATE_LAST_CHECK_MS, 0L)
+
+    fun setLastUpdateCheckMs(timestampMs: Long) {
+        prefs.edit { putLong(KEY_UPDATE_LAST_CHECK_MS, timestampMs) }
+    }
+
+    fun getUpdateCachedTag(): String? = prefs.getString(KEY_UPDATE_CACHED_TAG, null)?.takeIf { it.isNotBlank() }
+
+    fun getUpdateCachedJson(): String? = prefs.getString(KEY_UPDATE_CACHED_JSON, null)?.takeIf { it.isNotBlank() }
+
+    fun saveUpdateCache(tagName: String, jsonBody: String, checkedAtMs: Long) {
+        prefs.edit {
+            putLong(KEY_UPDATE_LAST_CHECK_MS, checkedAtMs)
+            putString(KEY_UPDATE_CACHED_TAG, tagName)
+            putString(KEY_UPDATE_CACHED_JSON, jsonBody)
         }
     }
 }
