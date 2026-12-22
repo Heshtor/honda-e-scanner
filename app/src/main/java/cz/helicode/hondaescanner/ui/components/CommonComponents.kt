@@ -1,11 +1,13 @@
 package cz.helicode.hondaescanner.ui.components
 
+import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +71,64 @@ import cz.helicode.hondaescanner.viewmodel.AppUpdateUiState
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
+
+/**
+ * Responsive scrollable tab container: stacks [leftColumn] above [rightColumn] in portrait,
+ * and places them side-by-side in two equal-width columns when the device is in landscape.
+ */
+@Composable
+fun AdaptiveTwoColumnScrollLayout(
+    scrollState: ScrollState,
+    showRightColumn: Boolean = true,
+    leftColumn: @Composable ColumnScope.() -> Unit,
+    rightColumn: @Composable ColumnScope.() -> Unit
+) {
+    val configuration = LocalConfiguration.current
+    val useTwoColumns =
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE &&
+            configuration.screenWidthDp >= 560 &&
+            showRightColumn
+
+    if (useTwoColumns) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                leftColumn()
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                rightColumn()
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+        }
+    } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            leftColumn()
+            if (showRightColumn) {
+                rightColumn()
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+    }
+}
 
 @Composable
 fun SectionCard(

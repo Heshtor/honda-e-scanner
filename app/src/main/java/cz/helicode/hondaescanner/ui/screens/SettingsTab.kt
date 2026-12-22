@@ -3,17 +3,14 @@ package cz.helicode.hondaescanner.ui.screens
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -29,6 +26,7 @@ import cz.helicode.hondaescanner.BuildConfig
 import cz.helicode.hondaescanner.R
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
+import cz.helicode.hondaescanner.ui.components.AdaptiveTwoColumnScrollLayout
 import cz.helicode.hondaescanner.ui.components.HondaActionButton
 import cz.helicode.hondaescanner.ui.components.MetricRow
 import cz.helicode.hondaescanner.ui.components.SectionCard
@@ -55,14 +53,10 @@ fun SettingsTab(
     val colors = HondaTheme.colors
     val logInfo = uiState.logInfo
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // 1. DIAGNOSTIC CAN LOG CARD
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            // 1. DIAGNOSTIC CAN LOG CARD
         SectionCard(
             title = stringResource(R.string.settings_log_title),
             description = stringResource(R.string.settings_log_desc)
@@ -185,9 +179,10 @@ fun SettingsTab(
                 onClick = { onSelectTheme(AppThemeMode.SYSTEM) }
             )
         }
-
-        // 5. ABOUT APPLICATION CARD
-        SectionCard(
+        },
+        rightColumn = {
+            // 4. ABOUT APPLICATION CARD
+            SectionCard(
             title = stringResource(R.string.settings_about_title),
             description = stringResource(R.string.settings_about_desc)
         ) {
@@ -253,9 +248,8 @@ fun SettingsTab(
                 onClick = onOpenGitHub
             )
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+        }
+    )
 }
 
 @Composable

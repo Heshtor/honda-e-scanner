@@ -2,16 +2,13 @@ package cz.helicode.hondaescanner.ui.screens
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.helicode.hondaescanner.R
+import cz.helicode.hondaescanner.ui.components.AdaptiveTwoColumnScrollLayout
 import cz.helicode.hondaescanner.ui.components.HondaActionButton
 import cz.helicode.hondaescanner.ui.components.MetricRow
 import cz.helicode.hondaescanner.ui.components.SectionCard
@@ -40,14 +38,13 @@ fun SohTestTab(
     val s = uiState.sohTest
     val t = uiState.telemetry
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        // 1. SOH TEST CONTROL CARD
+    val result = s.result
+
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        showRightColumn = result != null,
+        leftColumn = {
+            // 1. SOH TEST CONTROL CARD
         SectionCard(title = stringResource(R.string.soh_test_control_title)) {
             val statusText = when {
                 s.isStopping -> stringResource(R.string.soh_test_status_finalizing)
@@ -120,10 +117,10 @@ fun SohTestTab(
                 )
             }
         }
-
-        // 3. RESULTS CARD
-        val result = s.result
-        if (result != null) {
+        },
+        rightColumn = {
+            // 3. RESULTS CARD
+            if (result != null) {
             SectionCard(title = stringResource(R.string.soh_test_result_title)) {
                 Column(
                     modifier = Modifier
@@ -203,7 +200,6 @@ fun SohTestTab(
                 MetricRow(label = stringResource(R.string.soh_test_result_duration_title), value = durationStr, showDivider = false)
             }
         }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+        }
+    )
 }

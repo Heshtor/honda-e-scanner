@@ -1,14 +1,9 @@
 package cz.helicode.hondaescanner.ui.screens
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,6 +13,7 @@ import cz.helicode.hondaescanner.R
 import cz.helicode.hondaescanner.model.ChargingConnection
 import cz.helicode.hondaescanner.model.DriveGear
 import cz.helicode.hondaescanner.model.VehicleTelemetry
+import cz.helicode.hondaescanner.ui.components.AdaptiveTwoColumnScrollLayout
 import cz.helicode.hondaescanner.ui.components.HondaActionButton
 import cz.helicode.hondaescanner.ui.components.MetricRow
 import cz.helicode.hondaescanner.ui.components.SectionCard
@@ -53,35 +49,31 @@ fun OverviewSummaryTab(
     val ambientTempText = formatAmbientTemp(t)
     val cabinTempText = formatIntTemp(t.cabinTemp)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionCard(title = stringResource(R.string.overview_card_summary)) {
-            MetricRow(label = stringResource(R.string.soc_dash_title), value = socText, valueColor = colors.accent)
-            MetricRow(label = stringResource(R.string.soh), value = sohText)
-            MetricRow(label = stringResource(R.string.odo), value = odoText)
-            MetricRow(label = stringResource(R.string.range_dash_title), value = rangeText)
-            MetricRow(label = stringResource(R.string.power_instant_title), value = powerText, valueColor = powerColor)
-            MetricRow(label = stringResource(R.string.consumption_instant_title), value = consumptionText, valueColor = consumptionColor)
-            MetricRow(label = stringResource(R.string.battery_current_title), value = ampText)
-            MetricRow(label = stringResource(R.string.battery_voltage_title), value = voltText)
-            MetricRow(label = stringResource(R.string.cell_delta_title), value = cellDeltaTwoLine, showDivider = false)
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            SectionCard(title = stringResource(R.string.overview_card_summary)) {
+                MetricRow(label = stringResource(R.string.soc_dash_title), value = socText, valueColor = colors.accent)
+                MetricRow(label = stringResource(R.string.soh), value = sohText)
+                MetricRow(label = stringResource(R.string.odo), value = odoText)
+                MetricRow(label = stringResource(R.string.range_dash_title), value = rangeText)
+                MetricRow(label = stringResource(R.string.power_instant_title), value = powerText, valueColor = powerColor)
+                MetricRow(label = stringResource(R.string.consumption_instant_title), value = consumptionText, valueColor = consumptionColor)
+                MetricRow(label = stringResource(R.string.battery_current_title), value = ampText)
+                MetricRow(label = stringResource(R.string.battery_voltage_title), value = voltText)
+                MetricRow(label = stringResource(R.string.cell_delta_title), value = cellDeltaTwoLine, showDivider = false)
+            }
+        },
+        rightColumn = {
+            SectionCard(title = stringResource(R.string.overview_card_temps_12v)) {
+                MetricRow(label = stringResource(R.string.bat_temp_title), value = batTempText)
+                MetricRow(label = stringResource(R.string.aux_bat), value = auxText, valueColor = auxColor)
+                MetricRow(label = stringResource(R.string.aux_bat_ibs_title), value = auxIbsText, valueColor = auxIbsColor)
+                MetricRow(label = stringResource(R.string.amb_temp), value = ambientTempText)
+                MetricRow(label = stringResource(R.string.cabin_temp_title), value = cabinTempText, showDivider = false)
+            }
         }
-
-        SectionCard(title = stringResource(R.string.overview_card_temps_12v)) {
-            MetricRow(label = stringResource(R.string.bat_temp_title), value = batTempText)
-            MetricRow(label = stringResource(R.string.aux_bat), value = auxText, valueColor = auxColor)
-            MetricRow(label = stringResource(R.string.aux_bat_ibs_title), value = auxIbsText, valueColor = auxIbsColor)
-            MetricRow(label = stringResource(R.string.amb_temp), value = ambientTempText)
-            MetricRow(label = stringResource(R.string.cabin_temp_title), value = cabinTempText, showDivider = false)
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    )
 }
 
 /**
@@ -139,54 +131,50 @@ fun BatteryTab(
     val (auxText, auxColor) = formatAuxVoltage(t)
     val (auxIbsText, auxIbsColor) = formatAuxIbs(t)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionCard(title = stringResource(R.string.battery_and_range)) {
-            MetricRow(label = stringResource(R.string.soc_dash_title), value = socText, valueColor = colors.accent)
-            MetricRow(label = stringResource(R.string.soc_bms_title), value = socBmsText)
-            MetricRow(label = stringResource(R.string.soc_delta_title), value = socDeltaTwoLine)
-            MetricRow(label = stringResource(R.string.cell_delta_title), value = cellDeltaTwoLine, showDivider = false)
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            SectionCard(title = stringResource(R.string.battery_and_range)) {
+                MetricRow(label = stringResource(R.string.soc_dash_title), value = socText, valueColor = colors.accent)
+                MetricRow(label = stringResource(R.string.soc_bms_title), value = socBmsText)
+                MetricRow(label = stringResource(R.string.soc_delta_title), value = socDeltaTwoLine)
+                MetricRow(label = stringResource(R.string.cell_delta_title), value = cellDeltaTwoLine, showDivider = false)
 
-            Spacer(modifier = Modifier.height(6.dp))
-            HondaActionButton(
-                text = stringResource(R.string.btn_show_cells),
-                onClick = onShowCellsClick,
-                containerColor = colors.highlight,
-                contentColor = colors.accent
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                HondaActionButton(
+                    text = stringResource(R.string.btn_show_cells),
+                    onClick = onShowCellsClick,
+                    containerColor = colors.highlight,
+                    contentColor = colors.accent
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
-            MetricRow(label = stringResource(R.string.soh), value = sohText)
-            MetricRow(label = stringResource(R.string.remaining_energy), value = energyText)
-            MetricRow(label = stringResource(R.string.range_dash_title), value = rangeText, showDivider = false)
+                MetricRow(label = stringResource(R.string.soh), value = sohText)
+                MetricRow(label = stringResource(R.string.remaining_energy), value = energyText)
+                MetricRow(label = stringResource(R.string.range_dash_title), value = rangeText, showDivider = false)
+            }
+        },
+        rightColumn = {
+            SectionCard(title = stringResource(R.string.battery_card_charging)) {
+                MetricRow(label = stringResource(R.string.charging_status_title), value = chargingLabel, valueColor = chargingColor)
+                MetricRow(label = stringResource(R.string.charge_power_title), value = chargePowerText, valueColor = chargePowerColor)
+                MetricRow(label = stringResource(R.string.battery_current_title), value = ampText)
+                MetricRow(label = stringResource(R.string.battery_voltage_title), value = voltText)
+                MetricRow(label = stringResource(R.string.obc_dc_link_title), value = dcLinkVoltText)
+                MetricRow(label = stringResource(R.string.obc_ac_volt_title), value = obcAcVoltText, showDivider = false)
+            }
+
+            SectionCard(title = stringResource(R.string.battery_card_aux_12v)) {
+                MetricRow(label = stringResource(R.string.aux_bat), value = auxText, valueColor = auxColor)
+                MetricRow(
+                    label = stringResource(R.string.aux_bat_ibs_title),
+                    value = auxIbsText,
+                    valueColor = auxIbsColor,
+                    showDivider = false
+                )
+            }
         }
-
-        SectionCard(title = stringResource(R.string.battery_card_charging)) {
-            MetricRow(label = stringResource(R.string.charging_status_title), value = chargingLabel, valueColor = chargingColor)
-            MetricRow(label = stringResource(R.string.charge_power_title), value = chargePowerText, valueColor = chargePowerColor)
-            MetricRow(label = stringResource(R.string.battery_current_title), value = ampText)
-            MetricRow(label = stringResource(R.string.battery_voltage_title), value = voltText)
-            MetricRow(label = stringResource(R.string.obc_dc_link_title), value = dcLinkVoltText)
-            MetricRow(label = stringResource(R.string.obc_ac_volt_title), value = obcAcVoltText, showDivider = false)
-        }
-
-        SectionCard(title = stringResource(R.string.battery_card_aux_12v)) {
-            MetricRow(label = stringResource(R.string.aux_bat), value = auxText, valueColor = auxColor)
-            MetricRow(
-                label = stringResource(R.string.aux_bat_ibs_title),
-                value = auxIbsText,
-                valueColor = auxIbsColor,
-                showDivider = false
-            )
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    )
 }
 
 /**
@@ -224,40 +212,36 @@ fun TemperaturesTab(
         String.format(Locale.ENGLISH, "%d °C / %d °C", t.dcPinTemp, t.acPinTemp)
     } else stringResource(R.string.temp_range_placeholder)
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionCard(title = stringResource(R.string.temps_card_battery)) {
-            MetricRow(label = stringResource(R.string.bat_temp_title), value = batTempText)
-            MetricRow(label = stringResource(R.string.bat_temp_delta_title), value = batTempDeltaTwoLine, showDivider = false)
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            SectionCard(title = stringResource(R.string.temps_card_battery)) {
+                MetricRow(label = stringResource(R.string.bat_temp_title), value = batTempText)
+                MetricRow(label = stringResource(R.string.bat_temp_delta_title), value = batTempDeltaTwoLine, showDivider = false)
 
-            Spacer(modifier = Modifier.height(6.dp))
-            HondaActionButton(
-                text = stringResource(R.string.btn_show_module_temps),
-                onClick = onShowModuleTempsClick,
-                containerColor = colors.highlight,
-                contentColor = colors.accent
-            )
-            Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                HondaActionButton(
+                    text = stringResource(R.string.btn_show_module_temps),
+                    onClick = onShowModuleTempsClick,
+                    containerColor = colors.highlight,
+                    contentColor = colors.accent
+                )
+                Spacer(modifier = Modifier.height(8.dp))
 
-            MetricRow(label = stringResource(R.string.bat_coolant_temp_title), value = batCoolantTempText, showDivider = false)
+                MetricRow(label = stringResource(R.string.bat_coolant_temp_title), value = batCoolantTempText, showDivider = false)
+            }
+        },
+        rightColumn = {
+            SectionCard(title = stringResource(R.string.temps_card_drivetrain)) {
+                MetricRow(label = stringResource(R.string.amb_temp), value = ambientTempText)
+                MetricRow(label = stringResource(R.string.cabin_temp_title), value = cabinTempText)
+                MetricRow(label = stringResource(R.string.motor_temp_title), value = motorTempText)
+                MetricRow(label = stringResource(R.string.inverter_temp_title), value = inverterTempText)
+                MetricRow(label = stringResource(R.string.obc_temp_title), value = obcTempText)
+                MetricRow(label = stringResource(R.string.charging_pin_temp_title), value = chargingPinTempText, showDivider = false)
+            }
         }
-
-        SectionCard(title = stringResource(R.string.temps_card_drivetrain)) {
-            MetricRow(label = stringResource(R.string.amb_temp), value = ambientTempText)
-            MetricRow(label = stringResource(R.string.cabin_temp_title), value = cabinTempText)
-            MetricRow(label = stringResource(R.string.motor_temp_title), value = motorTempText)
-            MetricRow(label = stringResource(R.string.inverter_temp_title), value = inverterTempText)
-            MetricRow(label = stringResource(R.string.obc_temp_title), value = obcTempText)
-            MetricRow(label = stringResource(R.string.charging_pin_temp_title), value = chargingPinTempText, showDivider = false)
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    )
 }
 
 /**
@@ -305,28 +289,24 @@ fun PowerTab(
         DriveGear.UNKNOWN -> stringResource(R.string.gear_placeholder)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionCard(title = stringResource(R.string.power_card_consumption)) {
-            MetricRow(label = stringResource(R.string.power_instant_title), value = powerText, valueColor = powerColor)
-            MetricRow(label = stringResource(R.string.consumption_instant_title), value = consumptionText, valueColor = consumptionColor)
-            MetricRow(label = stringResource(R.string.max_power_limits_title), value = maxPowerText, showDivider = false)
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            SectionCard(title = stringResource(R.string.power_card_consumption)) {
+                MetricRow(label = stringResource(R.string.power_instant_title), value = powerText, valueColor = powerColor)
+                MetricRow(label = stringResource(R.string.consumption_instant_title), value = consumptionText, valueColor = consumptionColor)
+                MetricRow(label = stringResource(R.string.max_power_limits_title), value = maxPowerText, showDivider = false)
+            }
+        },
+        rightColumn = {
+            SectionCard(title = stringResource(R.string.power_card_drivetrain)) {
+                MetricRow(label = stringResource(R.string.speed), value = speedText)
+                MetricRow(label = stringResource(R.string.motor_rpm), value = motorRpmText)
+                MetricRow(label = stringResource(R.string.motor_torque_title), value = motorTorqueText, valueColor = motorTorqueColor)
+                MetricRow(label = stringResource(R.string.gear_direction), value = gearText, showDivider = false)
+            }
         }
-
-        SectionCard(title = stringResource(R.string.power_card_drivetrain)) {
-            MetricRow(label = stringResource(R.string.speed), value = speedText)
-            MetricRow(label = stringResource(R.string.motor_rpm), value = motorRpmText)
-            MetricRow(label = stringResource(R.string.motor_torque_title), value = motorTorqueText, valueColor = motorTorqueColor)
-            MetricRow(label = stringResource(R.string.gear_direction), value = gearText, showDivider = false)
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    )
 }
 
 /**
@@ -356,43 +336,39 @@ fun VehicleTab(
         stringResource(R.string.btn_read_dtc)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        SectionCard(title = stringResource(R.string.vehicle_card_identity)) {
-            MetricRow(label = stringResource(R.string.odo), value = odoText)
-            MetricRow(label = stringResource(R.string.vin), value = vinText, showDivider = false)
-        }
+    AdaptiveTwoColumnScrollLayout(
+        scrollState = scrollState,
+        leftColumn = {
+            SectionCard(title = stringResource(R.string.vehicle_card_identity)) {
+                MetricRow(label = stringResource(R.string.odo), value = odoText)
+                MetricRow(label = stringResource(R.string.vin), value = vinText, showDivider = false)
+            }
 
-        SectionCard(
-            title = stringResource(R.string.vehicle_card_service),
-            description = stringResource(R.string.vehicle_card_service_desc)
-        ) {
-            MetricRow(label = stringResource(R.string.service_inspection_title), value = inspectionText)
-            MetricRow(label = stringResource(R.string.service_cabin_filter_title), value = cabinFilterText)
-            MetricRow(label = stringResource(R.string.service_brake_fluid_title), value = brakeFluidText)
-            MetricRow(label = stringResource(R.string.service_transmission_title), value = transmissionText, showDivider = false)
+            SectionCard(
+                title = stringResource(R.string.vehicle_card_service),
+                description = stringResource(R.string.vehicle_card_service_desc)
+            ) {
+                MetricRow(label = stringResource(R.string.service_inspection_title), value = inspectionText)
+                MetricRow(label = stringResource(R.string.service_cabin_filter_title), value = cabinFilterText)
+                MetricRow(label = stringResource(R.string.service_brake_fluid_title), value = brakeFluidText)
+                MetricRow(label = stringResource(R.string.service_transmission_title), value = transmissionText, showDivider = false)
+            }
+        },
+        rightColumn = {
+            SectionCard(
+                title = stringResource(R.string.vehicle_card_dtc),
+                description = stringResource(R.string.vehicle_card_dtc_desc)
+            ) {
+                HondaActionButton(
+                    text = dtcButtonText,
+                    onClick = onReadDtcClick,
+                    enabled = !dtc.isScanning,
+                    containerColor = colors.highlight,
+                    contentColor = colors.accent
+                )
+            }
         }
-
-        SectionCard(
-            title = stringResource(R.string.vehicle_card_dtc),
-            description = stringResource(R.string.vehicle_card_dtc_desc)
-        ) {
-            HondaActionButton(
-                text = dtcButtonText,
-                onClick = onReadDtcClick,
-                enabled = !dtc.isScanning,
-                containerColor = colors.highlight,
-                contentColor = colors.accent
-            )
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-    }
+    )
 }
 
 // region Shared Metric Formatters
