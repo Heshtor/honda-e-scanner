@@ -1,7 +1,5 @@
 package cz.helicode.hondaescanner.ui.screens
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -13,27 +11,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.helicode.hondaescanner.BuildConfig
 import cz.helicode.hondaescanner.R
-import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.ui.components.HondaActionButton
@@ -48,7 +42,6 @@ import java.util.Locale
 fun SettingsTab(
     uiState: ScannerUiState,
     themeMode: AppThemeMode,
-    selectedIcon: AppIconColor,
     scrollState: ScrollState = rememberScrollState(),
     onRunDiscoveryScan: () -> Unit,
     onAppVersionTapped: () -> Unit,
@@ -56,7 +49,6 @@ fun SettingsTab(
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onSelectAppIcon: (AppIconColor) -> Unit,
     isCheckingUpdate: Boolean = false,
     onCheckForUpdates: () -> Unit = {},
     onOpenWebsite: () -> Unit,
@@ -210,57 +202,7 @@ fun SettingsTab(
             )
         }
 
-        // 5. APP ICON (VEHICLE COLOR) CARD
-        SectionCard(
-            title = stringResource(R.string.settings_icon_title),
-            description = stringResource(R.string.settings_icon_desc)
-        ) {
-            val rows = AppIconColor.entries.chunked(3)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                rows.forEach { rowItems ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        rowItems.forEach { icon ->
-                            val isSelected = icon == selectedIcon
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable { onSelectAppIcon(icon) },
-                                shape = RoundedCornerShape(10.dp),
-                                color = colors.highlight,
-                                border = BorderStroke(
-                                    width = if (isSelected) 2.dp else 1.dp,
-                                    color = if (isSelected) colors.accent else colors.navDivider
-                                )
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = icon.iconRes),
-                                        contentDescription = stringResource(icon.labelRes),
-                                        modifier = Modifier.size(44.dp)
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = stringResource(icon.labelRes),
-                                        color = if (isSelected) colors.accent else colors.textPrimary,
-                                        fontSize = 12.sp,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 6. ABOUT APPLICATION CARD
+        // 5. ABOUT APPLICATION CARD
         SectionCard(
             title = stringResource(R.string.settings_about_title),
             description = stringResource(R.string.settings_about_desc)

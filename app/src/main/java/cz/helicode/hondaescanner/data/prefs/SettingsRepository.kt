@@ -7,7 +7,6 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import androidx.core.content.edit
-import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.BluetoothDeviceItem
@@ -21,7 +20,6 @@ class SettingsRepository(private val context: Context) {
     companion object {
         const val PREF_NAME = "app_settings"
         const val KEY_THEME = "pref_theme_mode"
-        const val KEY_APP_ICON = "pref_app_icon"
         const val KEY_APP_LANGUAGE = "pref_app_language"
         const val KEY_VIN = "vehicle_vin"
         const val KEY_UPDATE_LAST_CHECK_MS = "update_last_check_ms"
@@ -59,9 +57,6 @@ class SettingsRepository(private val context: Context) {
     private val _themeMode = MutableStateFlow(loadThemeMode())
     val themeMode: StateFlow<AppThemeMode> = _themeMode.asStateFlow()
 
-    private val _selectedIcon = MutableStateFlow(loadSelectedIcon())
-    val selectedIcon: StateFlow<AppIconColor> = _selectedIcon.asStateFlow()
-
     fun loadThemeMode(): AppThemeMode {
         val saved = prefs.getInt(KEY_THEME, AppThemeMode.DARK.prefValue)
         return AppThemeMode.fromPrefValue(saved)
@@ -70,15 +65,6 @@ class SettingsRepository(private val context: Context) {
     fun setThemeMode(mode: AppThemeMode) {
         prefs.edit { putInt(KEY_THEME, mode.prefValue) }
         _themeMode.value = mode
-    }
-
-    fun loadSelectedIcon(): AppIconColor {
-        return AppIconColor.fromKey(prefs.getString(KEY_APP_ICON, AppIconColor.WHITE.key))
-    }
-
-    fun saveSelectedIcon(icon: AppIconColor) {
-        prefs.edit { putString(KEY_APP_ICON, icon.key) }
-        _selectedIcon.value = icon
     }
 
     fun getCurrentLanguage(): AppLanguage {

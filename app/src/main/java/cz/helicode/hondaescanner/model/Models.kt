@@ -1,8 +1,6 @@
 package cz.helicode.hondaescanner.model
 
-import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import cz.helicode.hondaescanner.R
 import java.util.Date
 import java.util.Locale
 
@@ -46,25 +44,6 @@ enum class AppThemeMode(val prefValue: Int) {
 enum class AppLanguage(val tag: String) {
     CZECH("cs"),
     ENGLISH("en")
-}
-
-enum class AppIconColor(
-    val key: String,
-    val aliasClassName: String,
-    @param:DrawableRes val iconRes: Int,
-    @param:StringRes val labelRes: Int
-) {
-    WHITE("white", "cz.helicode.hondaescanner.MainActivityWhite", R.mipmap.logo_white, R.string.color_white),
-    BLACK("black", "cz.helicode.hondaescanner.MainActivityBlack", R.mipmap.logo_black, R.string.color_black),
-    GREY("grey", "cz.helicode.hondaescanner.MainActivityGrey", R.mipmap.logo_grey, R.string.color_grey),
-    RED("red", "cz.helicode.hondaescanner.MainActivityRed", R.mipmap.logo_red, R.string.color_red),
-    BLUE("blue", "cz.helicode.hondaescanner.MainActivityBlue", R.mipmap.logo_blue, R.string.color_blue),
-    YELLOW("yellow", "cz.helicode.hondaescanner.MainActivityYellow", R.mipmap.logo_yellow, R.string.color_yellow);
-
-    companion object {
-        fun fromKey(key: String?): AppIconColor =
-            entries.firstOrNull { it.key.equals(key, ignoreCase = true) } ?: WHITE
-    }
 }
 
 data class CanLogInfo(

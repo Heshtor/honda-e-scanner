@@ -66,7 +66,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.helicode.hondaescanner.R
-import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.ConnectionStatus
@@ -93,7 +92,6 @@ private val TELEMETRY_TABS = listOf(
 fun DashboardScreen(
     uiState: ScannerUiState,
     themeMode: AppThemeMode,
-    selectedIcon: AppIconColor,
     onNavigateBack: () -> Unit,
     onSohTestBackBlocked: () -> Unit,
     onConnectActionClick: () -> Unit,
@@ -111,7 +109,6 @@ fun DashboardScreen(
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
-    onSelectAppIcon: (AppIconColor) -> Unit,
     isCheckingUpdate: Boolean = false,
     onCheckForUpdates: () -> Unit = {}
 ) {
@@ -346,7 +343,6 @@ fun DashboardScreen(
                     DashboardTab.SETTINGS -> SettingsTab(
                         uiState = uiState,
                         themeMode = themeMode,
-                        selectedIcon = selectedIcon,
                         scrollState = settingsScrollState,
                         onRunDiscoveryScan = onRunDiscoveryScan,
                         onAppVersionTapped = onAppVersionTapped,
@@ -354,7 +350,6 @@ fun DashboardScreen(
                         onShareLog = onShareLog,
                         onSelectLanguage = onSelectLanguage,
                         onSelectTheme = onSelectTheme,
-                        onSelectAppIcon = onSelectAppIcon,
                         isCheckingUpdate = isCheckingUpdate,
                         onCheckForUpdates = onCheckForUpdates,
                         onOpenWebsite = {

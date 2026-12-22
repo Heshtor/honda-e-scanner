@@ -13,6 +13,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -33,7 +35,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import cz.helicode.hondaescanner.data.prefs.AppIconManager
 import cz.helicode.hondaescanner.data.prefs.SettingsRepository
 import cz.helicode.hondaescanner.data.update.AppUpdateManager
 import cz.helicode.hondaescanner.model.AppThemeMode
@@ -43,6 +44,7 @@ import cz.helicode.hondaescanner.ui.components.BrandedToastOverlay
 import cz.helicode.hondaescanner.ui.screens.DashboardScreen
 import cz.helicode.hondaescanner.ui.screens.DeviceSelectionScreen
 import cz.helicode.hondaescanner.ui.theme.HondaEScannerTheme
+import cz.helicode.hondaescanner.ui.theme.HondaTheme
 import cz.helicode.hondaescanner.viewmodel.AppUpdateViewModel
 import cz.helicode.hondaescanner.viewmodel.DeviceSelectionViewModel
 import cz.helicode.hondaescanner.viewmodel.ScannerViewModel
@@ -60,11 +62,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as HondaEApplication
-        AppIconManager.applyTaskDescription(this, app.settingsRepository.loadSelectedIcon())
 
         setContent {
             val themeMode by app.settingsRepository.themeMode.collectAsStateWithLifecycle()
-            val selectedIcon by app.settingsRepository.selectedIcon.collectAsStateWithLifecycle()
 
             val isDark = when (themeMode) {
                 AppThemeMode.DARK -> true
@@ -79,15 +79,9 @@ class MainActivity : ComponentActivity() {
                 controller.isAppearanceLightNavigationBars = !isDark
             }
 
-            // Keep recent apps task description icon synced
-            LaunchedEffect(selectedIcon) {
-                AppIconManager.applyTaskDescription(this@MainActivity, selectedIcon)
-            }
-
             HondaEScannerTheme(themeMode = themeMode) {
                 HondaEScannerApp(
                     themeMode = themeMode,
-                    selectedIcon = selectedIcon,
                     onShareLogUri = { uri -> shareDiagnosticLog(uri) }
                 )
             }
@@ -118,7 +112,6 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun HondaEScannerApp(
         themeMode: AppThemeMode,
-        selectedIcon: cz.helicode.hondaescanner.model.AppIconColor,
         onShareLogUri: (Uri) -> Unit
     ) {
         val navController = rememberNavController()
@@ -218,7 +211,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(HondaTheme.colors.background)
+        ) {
             NavHost(
                 navController = navController,
                 startDestination = "devices"
@@ -266,10 +263,13 @@ class MainActivity : ComponentActivity() {
                     DashboardScreen(
                         uiState = uiState,
                         themeMode = themeMode,
-                        selectedIcon = selectedIcon,
                         onNavigateBack = {
-                            scannerVm.cleanupSession()
-                            navController.popBackStack()
+                            if (backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                                navController.currentDestination?.route?.startsWith("dashboard/") == true
+                            ) {
+                                scannerVm.cleanupSession()
+                                navController.popBackStack(route = "devices", inclusive = false)
+                            }
                         },
                         onSohTestBackBlocked = scannerVm::notifySohTestBackBlocked,
                         onConnectActionClick = scannerVm::onConnectActionClicked,
@@ -296,7 +296,6 @@ class MainActivity : ComponentActivity() {
                         },
                         onSelectLanguage = { lang -> scannerVm.onLanguageSelected(lang, this@MainActivity) },
                         onSelectTheme = scannerVm::onThemeModeSelected,
-                        onSelectAppIcon = scannerVm::onAppIconSelected,
                         isCheckingUpdate = updateState.isChecking,
                         onCheckForUpdates = { updateVm.checkForUpdates(isManual = true) }
                     )
@@ -320,8 +319,7 @@ class MainActivity : ComponentActivity() {
             }
 
             BrandedToastOverlay(
-                toastEvent = activeToast,
-                selectedIcon = selectedIcon
+                toastEvent = activeToast
             )
         }
     }

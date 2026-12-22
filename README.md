@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.png" alt="Moonlight‑Web logo" width="128" />
+<img src="docs/logo.png" alt="logo" width="128" />
 
 # Honda e Scanner
 
@@ -33,9 +33,8 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 * **Power & Charging:** Live traction power (kW), BMS max discharge & regen power limits (kW), pack voltage (V), OBC DC-link & AC mains voltage (V), current (A), instant consumption (kWh/100 km), and automatic AC (Type 2) vs DC (CCS fast charging) detection with charging rate.
 * **Temperatures & 12V Battery:** Traction battery temperatures across all 12 module sensors (Bank A + Bank B detail view), battery coolant loop temperature, ambient & cabin temperature, motor & inverter temperatures, OBC (A/B) & DC/AC charging pin temperatures, and 12V auxiliary battery BMS voltage & IBS SoC/current.
 * **Vehicle Info, Maintenance & DTC Diagnostics:** Odometer (ODO), VIN readout, Maintenance Minder service interval countdowns (inspection, cabin filter, brake fluid, reduction gear oil), and one-tap UDS fault code (DTC) scan across all 10 Honda e ECUs.
-* **Battery SoH Test Mode:** Real-world capacity measurement during driving (energy integration, ODO distance, live $\Delta\text{SoC}$, and net capacity calculation vs 28.5 kWh nominal).
+* **Battery SoH Test Mode:** Real-world capacity measurement during driving (energy integration, ODO distance, live ΔSoC, and net capacity calculation vs 28.5 kWh nominal).
 * **Smart Adaptive Polling:** Dynamic priority CAN scheduling ensuring high-rate energy integration during tests while safely polling secondary telemetry.
-* **Customizable App Icons:** Choose from 6 app launcher icons in Settings to match your Honda e exterior paint color (White, Black, Grey, Red, Blue, Yellow).
 * **CAN Logger & Export:** Records raw CAN traffic with one-tap export and share via Android FileProvider.
 * **Offline Demo Mode:** Built-in interactive simulation with synthetic Honda e telemetry and SoH drive test (no car needed).
 * **In-App GitHub Update Checker:** Automatically checks GitHub Releases on startup (and on demand in Settings) and lets you download and install newer versions directly from the app.

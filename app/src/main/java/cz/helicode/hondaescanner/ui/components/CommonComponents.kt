@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.sp
 import cz.helicode.hondaescanner.BuildConfig
 import cz.helicode.hondaescanner.R
 import cz.helicode.hondaescanner.data.update.AppUpdateManager
-import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.EcuDtcResult
 import cz.helicode.hondaescanner.model.ToastEvent
 import cz.helicode.hondaescanner.model.VehicleTelemetry
@@ -183,7 +182,6 @@ fun HondaActionButton(
 @Composable
 fun BrandedToastOverlay(
     toastEvent: ToastEvent?,
-    selectedIcon: AppIconColor,
     modifier: Modifier = Modifier
 ) {
     val colors = HondaTheme.colors
@@ -225,7 +223,7 @@ fun BrandedToastOverlay(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Image(
-                        painter = painterResource(id = selectedIcon.iconRes),
+                        painter = painterResource(id = R.mipmap.logo),
                         contentDescription = null,
                         modifier = Modifier.size(26.dp)
                     )

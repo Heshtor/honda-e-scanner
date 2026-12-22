@@ -333,15 +333,4 @@
     <string name="ecu_name_ebb">Brake Booster</string>
     <string name="ecu_name_eps">Power Steering</string>
     <string name="ecu_name_ecu53">Body Module</string>
-
-    <!-- App Icon / Vehicle Color Settings -->
-    <string name="settings_icon_title">🎨 App Icon (Vehicle Color)</string>
-    <string name="settings_icon_desc">Choose an icon matching your Honda e color. The change will take effect on your home screen immediately.</string>
-    <string name="color_white">White</string>
-    <string name="color_black">Black</string>
-    <string name="color_grey">Grey</string>
-    <string name="color_red">Red</string>
-    <string name="color_blue">Blue</string>
-    <string name="color_yellow">Yellow</string>
-    <string name="icon_changed_toast">App icon changed to %1$s.</string>
 </resources>

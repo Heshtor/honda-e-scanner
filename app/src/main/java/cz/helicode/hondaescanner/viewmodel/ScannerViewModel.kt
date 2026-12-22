@@ -26,8 +26,6 @@ import cz.helicode.hondaescanner.data.can.CanMessageParser
 import cz.helicode.hondaescanner.data.can.CanProtocol
 import cz.helicode.hondaescanner.data.can.CanTrafficLogger
 import cz.helicode.hondaescanner.data.demo.DemoSimulator
-import cz.helicode.hondaescanner.data.prefs.AppIconManager
-import cz.helicode.hondaescanner.model.AppIconColor
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.CanLogInfo
@@ -97,6 +95,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         private const val TAG = "ScannerViewModel"
         private const val NOTIFICATION_CHANNEL_ID = "SoC"
         private const val NOTIFICATION_ID = 23
+        private const val NOTIFICATION_ACCENT_COLOR = 0xFF00838F.toInt()
     }
 
     private val app = application as HondaEApplication
@@ -113,7 +112,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
 
     val themeMode: StateFlow<AppThemeMode> = settingsRepository.themeMode
-    val selectedIcon: StateFlow<AppIconColor> = settingsRepository.selectedIcon
 
     private val _toastEvents = MutableSharedFlow<ToastEvent>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<ToastEvent> = _toastEvents.asSharedFlow()
@@ -1084,15 +1082,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         settingsRepository.setThemeMode(mode)
     }
 
-    fun onAppIconSelected(icon: AppIconColor) {
-        if (selectedIcon.value == icon) return
-        settingsRepository.saveSelectedIcon(icon)
-        AppIconManager.switchLauncherIcon(app, icon)
-        postStatusNotification()
-        val colorName = app.getString(icon.labelRes)
-        emitToast(app.getString(R.string.icon_changed_toast, colorName), isLong = false)
-    }
-
     fun prepareShareLogUri(): Uri? {
         val uri = CanTrafficLogger.getShareUri(app)
         refreshLogInfo()
@@ -1136,7 +1125,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             val state = _uiState.value
             val t = state.telemetry
             val s = state.sohTest
-            val iconRes = selectedIcon.value.iconRes
 
             val contentIntent = Intent(app, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -1167,7 +1155,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             }
 
             val notification = NotificationCompat.Builder(app, NOTIFICATION_CHANNEL_ID)
-                .setSmallIcon(iconRes)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setColor(NOTIFICATION_ACCENT_COLOR)
                 .setContentTitle(app.getString(R.string.app_name))
                 .setContentText(contentText)
                 .setContentIntent(pendingIntent)

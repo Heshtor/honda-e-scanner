@@ -339,15 +339,4 @@
     <string name="ecu_name_ebb">Posilovač brzd</string>
     <string name="ecu_name_eps">Posilovač řízení</string>
     <string name="ecu_name_ecu53">Palubní jednotka</string>
-
-    <!-- App Icon / Vehicle Color Settings -->
-    <string name="settings_icon_title">🎨 Ikona aplikace (Barva auta)</string>
-    <string name="settings_icon_desc">Zvolte ikonu odpovídající barvě vaší Hondy e. Změna se projeví na domovské obrazovce telefonu.</string>
-    <string name="color_white">Bílá</string>
-    <string name="color_black">Černá</string>
-    <string name="color_grey">Šedá</string>
-    <string name="color_red">Červená</string>
-    <string name="color_blue">Modrá</string>
-    <string name="color_yellow">Žlutá</string>
-    <string name="icon_changed_toast">Ikona aplikace byla změněna na: %1$s.</string>
 </resources>
