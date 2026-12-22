@@ -26,6 +26,25 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 
 ---
 
+## 📸 Screenshots
+
+<div align="center">
+<table>
+  <tr>
+    <th width="33%"><div align="center">Quick Overview</div></th>
+    <th width="33%"><div align="center">Temperatures</div></th>
+    <th width="33%"><div align="center">Battery SoH Test</div></th>
+  </tr>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/tab_overview.png" alt="Quick Overview" width="240" /></td>
+    <td width="33%"><img src="docs/screenshots/tab_temps.png" alt="Temperatures" width="240" /></td>
+    <td width="33%"><img src="docs/screenshots/tab_test_soh.png" alt="Battery SoH Test" width="240" /></td>
+  </tr>
+</table>
+</div>
+
+---
+
 ## ✨ Features
 
 * **Swipeable Tabbed Dashboard & Inline Device Picker:** Opens straight into the dashboard with a top-bar dropdown to switch between paired Bluetooth adapters and *Honda e (Demo)*, 5 swipeable bottom tabs (*Overview*, *Battery*, *Temps*, *Power*, *Vehicle*) with preserved scroll positions, and one-tap *SoH Test* and *Settings* shortcuts.
