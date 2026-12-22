@@ -6,8 +6,20 @@ import java.util.Locale
 
 data class BluetoothDeviceItem(
     val name: String,
-    val macAddress: String
-)
+    val macAddress: String,
+    val isDemo: Boolean = macAddress == DEMO_MAC
+) {
+    companion object {
+        const val DEMO_MAC = "DEMO_MODE"
+        const val DEMO_NAME = "Honda e (Demo)"
+
+        fun demoDevice(): BluetoothDeviceItem = BluetoothDeviceItem(
+            name = DEMO_NAME,
+            macAddress = DEMO_MAC,
+            isDemo = true
+        )
+    }
+}
 
 enum class ConnectionStatus {
     DISCONNECTED,

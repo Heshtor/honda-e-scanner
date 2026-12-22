@@ -35,14 +35,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import cz.helicode.hondaescanner.data.prefs.SettingsRepository
 import cz.helicode.hondaescanner.data.update.AppUpdateManager
 import cz.helicode.hondaescanner.model.AppThemeMode
@@ -50,11 +44,9 @@ import cz.helicode.hondaescanner.model.ToastEvent
 import cz.helicode.hondaescanner.ui.components.AppUpdateDialog
 import cz.helicode.hondaescanner.ui.components.BrandedToastOverlay
 import cz.helicode.hondaescanner.ui.screens.DashboardScreen
-import cz.helicode.hondaescanner.ui.screens.DeviceSelectionScreen
 import cz.helicode.hondaescanner.ui.theme.HondaEScannerTheme
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
 import cz.helicode.hondaescanner.viewmodel.AppUpdateViewModel
-import cz.helicode.hondaescanner.viewmodel.DeviceSelectionViewModel
 import cz.helicode.hondaescanner.viewmodel.ScannerViewModel
 import kotlinx.coroutines.flow.merge
 import java.io.File
@@ -168,10 +160,9 @@ class MainActivity : ComponentActivity() {
         themeMode: AppThemeMode,
         onShareLogUri: (Uri) -> Unit
     ) {
-        val navController = rememberNavController()
-        val deviceVm: DeviceSelectionViewModel = viewModel()
         val scannerVm: ScannerViewModel = viewModel()
         val updateVm: AppUpdateViewModel = viewModel()
+        val uiState by scannerVm.uiState.collectAsStateWithLifecycle()
         val updateState by updateVm.uiState.collectAsStateWithLifecycle()
 
         var activeToast by remember { mutableStateOf<ToastEvent?>(null) }
@@ -180,7 +171,7 @@ class MainActivity : ComponentActivity() {
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestMultiplePermissions()
         ) {
-            deviceVm.refreshPairedDevices()
+            scannerVm.refreshPairedDevices()
         }
 
         val unknownSourcesLauncher = rememberLauncherForActivityResult(
@@ -243,25 +234,9 @@ class MainActivity : ComponentActivity() {
             updateVm.checkOnStartupOnce()
         }
 
-        LaunchedEffect(deviceVm, scannerVm, updateVm) {
-            merge(deviceVm.toastEvents, scannerVm.toastEvents, updateVm.toastEvents).collect { event ->
+        LaunchedEffect(scannerVm, updateVm) {
+            merge(scannerVm.toastEvents, updateVm.toastEvents).collect { event ->
                 activeToast = event
-            }
-        }
-
-        val navigateToDashboard: (String, String, Boolean) -> Unit = { name, mac, isDemo ->
-            val encName = Uri.encode(name)
-            val encMac = Uri.encode(mac)
-            navController.navigate("dashboard/$encName/$encMac/$isDemo") {
-                launchSingleTop = true
-            }
-        }
-
-        LaunchedEffect(deviceVm) {
-            deviceVm.autoConnectEvent.collect { lastDevice ->
-                if (navController.currentDestination?.route == "devices") {
-                    navigateToDashboard(lastDevice.name, lastDevice.macAddress, false)
-                }
             }
         }
 
@@ -270,91 +245,47 @@ class MainActivity : ComponentActivity() {
                 .fillMaxSize()
                 .background(HondaTheme.colors.background)
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = "devices"
-            ) {
-                composable("devices") {
-                    val uiState by deviceVm.uiState.collectAsStateWithLifecycle()
-
-                    DeviceSelectionScreen(
-                        uiState = uiState,
-                        onRefresh = {
-                            val missing = requiredPermissions()
-                            if (missing.isNotEmpty()) {
-                                permissionLauncher.launch(missing)
-                            }
-                            deviceVm.refreshPairedDevices()
-                        },
-                        onDeviceClick = { device ->
-                            deviceVm.onDeviceSelected(device)
-                            navigateToDashboard(device.name, device.macAddress, false)
-                        },
-                        onStartDemoClick = {
-                            navigateToDashboard("Honda e (Demo)", "DEMO_MODE", true)
+            DashboardScreen(
+                uiState = uiState,
+                themeMode = themeMode,
+                onSelectDevice = scannerVm::selectDevice,
+                onRefreshDevices = { notifyIfUnavailable ->
+                    if (notifyIfUnavailable) {
+                        val missing = requiredPermissions()
+                        if (missing.isNotEmpty()) {
+                            permissionLauncher.launch(missing)
                         }
-                    )
-                }
-
-                composable(
-                    route = "dashboard/{name}/{mac}/{isDemo}",
-                    arguments = listOf(
-                        navArgument("name") { type = NavType.StringType },
-                        navArgument("mac") { type = NavType.StringType },
-                        navArgument("isDemo") { type = NavType.BoolType }
-                    )
-                ) { backStackEntry ->
-                    val name = backStackEntry.arguments?.getString("name").orEmpty()
-                    val mac = backStackEntry.arguments?.getString("mac").orEmpty()
-                    val isDemo = backStackEntry.arguments?.getBoolean("isDemo") ?: false
-
-                    LaunchedEffect(name, mac, isDemo) {
-                        scannerVm.initSession(deviceName = name, deviceMac = mac, startInDemo = isDemo)
                     }
-
-                    val uiState by scannerVm.uiState.collectAsStateWithLifecycle()
-
-                    DashboardScreen(
-                        uiState = uiState,
-                        themeMode = themeMode,
-                        onNavigateBack = {
-                            if (backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                                navController.currentDestination?.route?.startsWith("dashboard/") == true
-                            ) {
-                                scannerVm.cleanupSession()
-                                navController.popBackStack(route = "devices", inclusive = false)
-                            }
-                        },
-                        onSohTestBackBlocked = scannerVm::notifySohTestBackBlocked,
-                        onConnectActionClick = scannerVm::onConnectActionClicked,
-                        onSelectTab = scannerVm::selectTab,
-                        onShowCellsClick = scannerVm::onShowCellsClicked,
-                        onDismissCellsDialog = scannerVm::dismissCellsDialog,
-                        onShowModuleTempsClick = scannerVm::onShowModuleTempsClicked,
-                        onDismissModuleTempsDialog = scannerVm::dismissModuleTempsDialog,
-                        onReadDtcClick = scannerVm::onReadDtcClicked,
-                        onDismissDtcDialog = scannerVm::dismissDtcDialog,
-                        onToggleSohTest = scannerVm::onToggleSohTestClicked,
-                        onRunDiscoveryScan = scannerVm::onRunDiscoveryScanClicked,
-                        onAppVersionTapped = scannerVm::onAppVersionTapped,
-                        onToggleDemo = scannerVm::toggleDemoMode,
-                        onShareLog = {
-                            try {
-                                val uri = scannerVm.prepareShareLogUri()
-                                if (uri != null) {
-                                    onShareLogUri(uri)
-                                }
-                            } catch (e: Exception) {
-                                scannerVm.notifyShareLogError(e.message ?: "")
-                            }
-                        },
-                        onSelectLanguage = { lang -> scannerVm.onLanguageSelected(lang, this@MainActivity) },
-                        onSelectTheme = scannerVm::onThemeModeSelected,
-                        isCheckingUpdate = updateState.isChecking,
-                        onCheckForUpdates = { updateVm.checkForUpdates(isManual = true) }
-                    )
-                }
-            }
+                    scannerVm.refreshPairedDevices(notifyIfUnavailable = notifyIfUnavailable)
+                },
+                onSohTestBackBlocked = scannerVm::notifySohTestBackBlocked,
+                onSohTestDeviceSwitchBlocked = scannerVm::notifySohTestDeviceSwitchBlocked,
+                onConnectActionClick = scannerVm::onConnectActionClicked,
+                onSelectTab = scannerVm::selectTab,
+                onShowCellsClick = scannerVm::onShowCellsClicked,
+                onDismissCellsDialog = scannerVm::dismissCellsDialog,
+                onShowModuleTempsClick = scannerVm::onShowModuleTempsClicked,
+                onDismissModuleTempsDialog = scannerVm::dismissModuleTempsDialog,
+                onReadDtcClick = scannerVm::onReadDtcClicked,
+                onDismissDtcDialog = scannerVm::dismissDtcDialog,
+                onToggleSohTest = scannerVm::onToggleSohTestClicked,
+                onRunDiscoveryScan = scannerVm::onRunDiscoveryScanClicked,
+                onAppVersionTapped = scannerVm::onAppVersionTapped,
+                onShareLog = {
+                    try {
+                        val uri = scannerVm.prepareShareLogUri()
+                        if (uri != null) {
+                            onShareLogUri(uri)
+                        }
+                    } catch (e: Exception) {
+                        scannerVm.notifyShareLogError(e.message ?: "")
+                    }
+                },
+                onSelectLanguage = { lang -> scannerVm.onLanguageSelected(lang, this@MainActivity) },
+                onSelectTheme = scannerVm::onThemeModeSelected,
+                isCheckingUpdate = updateState.isChecking,
+                onCheckForUpdates = { updateVm.checkForUpdates(isManual = true) }
+            )
 
             if (updateState.showDialog && updateState.availableUpdate != null) {
                 AppUpdateDialog(

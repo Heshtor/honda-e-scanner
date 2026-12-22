@@ -28,6 +28,7 @@ import cz.helicode.hondaescanner.data.can.CanTrafficLogger
 import cz.helicode.hondaescanner.data.demo.DemoSimulator
 import cz.helicode.hondaescanner.model.AppLanguage
 import cz.helicode.hondaescanner.model.AppThemeMode
+import cz.helicode.hondaescanner.model.BluetoothDeviceItem
 import cz.helicode.hondaescanner.model.CanLogInfo
 import cz.helicode.hondaescanner.model.ConnectionStatus
 import cz.helicode.hondaescanner.model.DiscoveryScanState
@@ -71,8 +72,11 @@ enum class DashboardTab {
 }
 
 data class ScannerUiState(
-    val deviceName: String = "",
-    val deviceMac: String = "",
+    val deviceName: String = BluetoothDeviceItem.DEMO_NAME,
+    val deviceMac: String = BluetoothDeviceItem.DEMO_MAC,
+    val isSelectedDeviceDemo: Boolean = true,
+    val pairedDevices: List<BluetoothDeviceItem> = emptyList(),
+    val isBluetoothAvailable: Boolean = true,
     val connectionStatus: ConnectionStatus = ConnectionStatus.DISCONNECTED,
     val carConnected: Boolean = false,
     val isDemoMode: Boolean = false,
@@ -116,8 +120,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private val _toastEvents = MutableSharedFlow<ToastEvent>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<ToastEvent> = _toastEvents.asSharedFlow()
 
-    private var sessionInitialized = false
     private var connectionJob: Job? = null
+    private var disconnectJob: Job? = null
     private var demoJob: Job? = null
     private var retryEnabled = true
 
@@ -137,30 +141,107 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         createNotificationChannel()
+        initializeDeviceSelection()
     }
 
-    fun initSession(deviceName: String, deviceMac: String, startInDemo: Boolean) {
-        if (sessionInitialized &&
-            _uiState.value.deviceMac == deviceMac &&
-            _uiState.value.isDemoMode == startInDemo
-        ) {
-            return
-        }
-        sessionInitialized = true
+    private fun initializeDeviceSelection() {
+        val savedLast = settingsRepository.getLastConnectedDevice()
+        val initialDevice = savedLast ?: BluetoothDeviceItem.demoDevice()
+        val savedVin = if (initialDevice.isDemo) "" else settingsRepository.getSavedVin().orEmpty()
 
-        val savedVin = settingsRepository.getSavedVin().orEmpty()
         _uiState.update {
             it.copy(
-                deviceName = deviceName,
-                deviceMac = deviceMac,
+                deviceName = initialDevice.name,
+                deviceMac = initialDevice.macAddress,
+                isSelectedDeviceDemo = initialDevice.isDemo,
+                isBluetoothAvailable = bluetoothClient.isBluetoothAvailable,
                 telemetry = if (savedVin.isNotEmpty()) it.telemetry.copy(vin = savedVin) else it.telemetry,
                 logInfo = CanTrafficLogger.getLogInfo(app),
                 currentLanguage = settingsRepository.getCurrentLanguage()
             )
         }
+        refreshPairedDevices()
+    }
 
-        if (startInDemo) {
-            enableDemoMode()
+    fun refreshPairedDevices(notifyIfUnavailable: Boolean = false) {
+        val available = bluetoothClient.isBluetoothAvailable
+        if (!available && notifyIfUnavailable) {
+            emitToast(R.string.no_bluetooth, isLong = true)
+        }
+        val defaultName = app.getString(R.string.default_adapter_name)
+        viewModelScope.launch {
+            val paired = withContext(Dispatchers.IO) {
+                bluetoothClient.getPairedDevices(defaultName)
+            }
+            val currentState = _uiState.value
+            val matchedSelected = if (!currentState.isSelectedDeviceDemo) {
+                paired.firstOrNull { it.macAddress == currentState.deviceMac }
+            } else null
+            if (matchedSelected != null && matchedSelected.name != currentState.deviceName) {
+                settingsRepository.saveLastConnectedDevice(matchedSelected)
+            }
+            _uiState.update { state ->
+                state.copy(
+                    deviceName = matchedSelected?.name ?: state.deviceName,
+                    pairedDevices = paired,
+                    isBluetoothAvailable = available
+                )
+            }
+        }
+    }
+
+    fun selectDevice(device: BluetoothDeviceItem) {
+        val current = _uiState.value
+        if (device.macAddress == current.deviceMac) return
+
+        if (current.sohTest.isRunning) {
+            emitToast(R.string.soh_test_switch_device_locked_toast, isLong = false)
+            return
+        }
+
+        val wasActiveBt = !current.isDemoMode && current.connectionStatus != ConnectionStatus.DISCONNECTED
+
+        // Cancel any active Bluetooth or Demo session before switching devices
+        retryEnabled = false
+        connectionJob?.cancel()
+        connectionJob = null
+        demoJob?.cancel()
+        demoJob = null
+        dtcScanRequested = false
+        discoveryScanRequested = false
+        releaseWakeLock()
+        CanTrafficLogger.stopLogging()
+        runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
+
+        if (wasActiveBt) {
+            disconnectJob?.cancel()
+            disconnectJob = viewModelScope.launch {
+                bluetoothClient.disconnect()
+            }
+        }
+
+        if (!device.isDemo) {
+            settingsRepository.saveLastConnectedDevice(device)
+        }
+
+        val savedVin = if (device.isDemo) "" else settingsRepository.getSavedVin().orEmpty()
+        _uiState.update { state ->
+            state.copy(
+                deviceName = device.name,
+                deviceMac = device.macAddress,
+                isSelectedDeviceDemo = device.isDemo,
+                connectionStatus = ConnectionStatus.DISCONNECTED,
+                carConnected = false,
+                isDemoMode = false,
+                statusMessage = StatusMessage.Idle,
+                telemetry = VehicleTelemetry(vin = savedVin),
+                sohTest = SohTestState(),
+                dtcScan = DtcScanState(),
+                discoveryScan = DiscoveryScanState(),
+                showCellsDialog = false,
+                showModuleTempsDialog = false,
+                logInfo = CanTrafficLogger.getLogInfo(app)
+            )
         }
     }
 
@@ -198,15 +279,25 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     // region Bluetooth & CAN Loop
 
     fun onConnectActionClicked() {
-        when (_uiState.value.connectionStatus) {
+        val state = _uiState.value
+        if (state.isSelectedDeviceDemo) {
+            if (state.isDemoMode) {
+                disableDemoMode()
+            } else {
+                enableDemoMode()
+            }
+            return
+        }
+
+        when (state.connectionStatus) {
             ConnectionStatus.CONNECTED -> disconnect()
             ConnectionStatus.CONNECTING -> {
                 retryEnabled = false
                 disconnect()
             }
             ConnectionStatus.DISCONNECTED -> {
-                if (_uiState.value.isDemoMode) {
-                    disableDemoMode()
+                if (state.isDemoMode) {
+                    disableDemoMode(silent = true)
                 }
                 connect()
             }
@@ -215,7 +306,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     fun connect() {
         val mac = _uiState.value.deviceMac
-        if (mac.isBlank() || mac == "DEMO_MODE") return
+        if (mac.isBlank() || mac == BluetoothDeviceItem.DEMO_MAC) return
         if (!bluetoothClient.isBluetoothAvailable) {
             emitToast(R.string.bluetooth_unavailable, isLong = true)
             return
@@ -225,6 +316,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         retryEnabled = true
 
         connectionJob = viewModelScope.launch {
+            disconnectJob?.join()
             var attempt = 0
             while (isActive && retryEnabled && attempt < CanProtocol.MAX_RETRY) {
                 attempt++
@@ -252,7 +344,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         retryEnabled = false
         connectionJob?.cancel()
         connectionJob = null
-        viewModelScope.launch {
+        disconnectJob?.cancel()
+        disconnectJob = viewModelScope.launch {
             disconnectInternal()
         }
     }
@@ -262,6 +355,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         discoveryScanRequested = false
         bluetoothClient.disconnect()
         CanTrafficLogger.stopLogging()
+        runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
         _uiState.update {
             it.copy(
                 connectionStatus = ConnectionStatus.DISCONNECTED,
@@ -957,15 +1051,8 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     // region Demo Mode
 
-    fun toggleDemoMode() {
-        if (_uiState.value.isDemoMode) {
-            disableDemoMode()
-        } else {
-            enableDemoMode()
-        }
-    }
-
     private fun enableDemoMode() {
+        retryEnabled = false
         connectionJob?.cancel()
         connectionJob = null
         demoJob?.cancel()
@@ -977,7 +1064,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             it.copy(
                 isDemoMode = true,
                 carConnected = false,
-                connectionStatus = ConnectionStatus.DISCONNECTED,
+                connectionStatus = ConnectionStatus.CONNECTED,
                 telemetry = initialTelemetry,
                 statusMessage = StatusMessage.UpdatedDemo(timeStr)
             )
@@ -1024,25 +1111,29 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun disableDemoMode() {
+    private fun disableDemoMode(silent: Boolean = false) {
         demoJob?.cancel()
         demoJob = null
         if (_uiState.value.sohTest.isRunning) {
             stopSohTest()
         }
+        runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
 
+        val savedVin = if (_uiState.value.isSelectedDeviceDemo) "" else settingsRepository.getSavedVin().orEmpty()
         _uiState.update {
             it.copy(
                 isDemoMode = false,
                 carConnected = false,
                 connectionStatus = ConnectionStatus.DISCONNECTED,
-                telemetry = VehicleTelemetry(),
+                telemetry = VehicleTelemetry(vin = savedVin),
                 sohTest = SohTestState(),
                 dtcScan = DtcScanState(),
                 statusMessage = StatusMessage.Idle
             )
         }
-        emitToast(R.string.demo_stopped_toast, isLong = false)
+        if (!silent) {
+            emitToast(R.string.demo_stopped_toast, isLong = false)
+        }
     }
 
     // endregion
@@ -1093,6 +1184,10 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     fun notifySohTestBackBlocked() {
         emitToast(R.string.soh_test_locked_toast, isLong = false)
+    }
+
+    fun notifySohTestDeviceSwitchBlocked() {
+        emitToast(R.string.soh_test_switch_device_locked_toast, isLong = false)
     }
 
     fun notifyShareLogError(message: String) {
@@ -1203,6 +1298,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     fun cleanupSession() {
         retryEnabled = false
         connectionJob?.cancel()
+        disconnectJob?.cancel()
         demoJob?.cancel()
         releaseWakeLock()
         CanTrafficLogger.stopLogging()

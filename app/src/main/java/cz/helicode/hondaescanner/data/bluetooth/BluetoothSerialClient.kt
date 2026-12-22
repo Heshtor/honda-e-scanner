@@ -5,6 +5,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import cz.helicode.hondaescanner.data.can.CanTrafficLogger
 import cz.helicode.hondaescanner.model.BluetoothDeviceItem
@@ -54,7 +55,12 @@ class BluetoothSerialClient(private val context: Context) {
             adapter.bondedDevices
                 ?.map { device ->
                     val name = try {
-                        device.name?.takeIf { it.isNotBlank() } ?: defaultName
+                        val aliasOrName = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            device.alias?.takeIf { it.isNotBlank() } ?: device.name
+                        } else {
+                            device.name
+                        }
+                        aliasOrName?.takeIf { it.isNotBlank() } ?: defaultName
                     } catch (_: SecurityException) {
                         defaultName
                     }

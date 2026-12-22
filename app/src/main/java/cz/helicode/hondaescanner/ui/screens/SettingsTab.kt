@@ -21,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,7 +44,6 @@ fun SettingsTab(
     scrollState: ScrollState = rememberScrollState(),
     onRunDiscoveryScan: () -> Unit,
     onAppVersionTapped: () -> Unit,
-    onToggleDemo: () -> Unit,
     onShareLog: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
@@ -64,21 +62,7 @@ fun SettingsTab(
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. DEMO MODE CARD
-        SectionCard(
-            title = stringResource(R.string.settings_demo_title),
-            description = stringResource(R.string.settings_demo_desc)
-        ) {
-            HondaActionButton(
-                text = if (uiState.isDemoMode) stringResource(R.string.demo_button_stop)
-                else stringResource(R.string.demo_button),
-                onClick = onToggleDemo,
-                containerColor = if (uiState.isDemoMode) colors.warning else colors.accent,
-                contentColor = if (uiState.isDemoMode) Color.White else colors.onAccent
-            )
-        }
-
-        // 2. DIAGNOSTIC CAN LOG CARD
+        // 1. DIAGNOSTIC CAN LOG CARD
         SectionCard(
             title = stringResource(R.string.settings_log_title),
             description = stringResource(R.string.settings_log_desc)

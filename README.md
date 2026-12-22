@@ -28,7 +28,7 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 
 ## ✨ Features
 
-* **Swipeable Tabbed Dashboard:** Cleanly organized into 5 bottom navigation tabs (*Overview*, *Battery*, *Temps*, *Power*, *Vehicle*) with horizontal swipe navigation, preserved scroll positions, and one-tap *SoH Test* and *Settings* shortcuts in the top bar.
+* **Swipeable Tabbed Dashboard & Inline Device Picker:** Opens straight into the dashboard with a top-bar dropdown to switch between paired Bluetooth adapters and *Honda e (Demo)*, 5 swipeable bottom tabs (*Overview*, *Battery*, *Temps*, *Power*, *Vehicle*) with preserved scroll positions, and one-tap *SoH Test* and *Settings* shortcuts.
 * **Full 192-Cell Battery & Range:** Real-time SoC (dashboard display, internal BMS SoC, and min/max across all 192 cells), full 192-cell voltages, battery State of Health (SoH % and Ah), remaining usable energy (kWh), and dashboard range.
 * **Power & Charging:** Live traction power (kW), BMS max discharge & regen power limits (kW), pack voltage (V), OBC DC-link & AC mains voltage (V), current (A), instant consumption (kWh/100 km), and automatic AC (Type 2) vs DC (CCS fast charging) detection with charging rate.
 * **Temperatures & 12V Battery:** Traction battery temperatures across all 12 module sensors (Bank A + Bank B detail view), battery coolant loop temperature, ambient & cabin temperature, motor & inverter temperatures, OBC (A/B) & DC/AC charging pin temperatures, and 12V auxiliary battery BMS voltage & IBS SoC/current.
@@ -56,7 +56,7 @@ Connects via Bluetooth to read proprietary UDS parameters and real-time telemetr
 * **Kotlin & Coroutines / Flow** – Modern 100% Kotlin codebase with structured concurrency and native Android Bluetooth Classic (RFCOMM/SPP) communication.
 * **MVVM Architecture** – Clean separation of UI, ViewModels (`StateFlow` / `SharedFlow`), and data/protocol repositories.
 * **[Jetpack Compose & Material 3](https://developer.android.com/compose)** (Apache License 2.0) – Declarative UI with adaptive Dark & Light themes.
-* **[AndroidX Lifecycle & Navigation](https://developer.android.com/jetpack/androidx)** (Apache License 2.0) – Single-Activity navigation and lifecycle-aware state collection.
+* **[AndroidX Core, Lifecycle & SplashScreen](https://developer.android.com/jetpack/androidx)** (Apache License 2.0) – Single-Activity architecture, adaptive splash screen, and lifecycle-aware state collection.
 
 ---
 

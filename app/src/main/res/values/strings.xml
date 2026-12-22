@@ -2,11 +2,11 @@
     <string name="app_name">Honda e Scanner</string>
     <string name="messages">Ready to connect</string>
     <string name="paired_devices">Paired devices</string>
-    <string name="main_select_device_hint">Select a paired adapter (e.g. vLinker MC+) to connect to the vehicle:</string>
-    <string name="main_no_devices_title">No paired adapters found</string>
-    <string name="main_no_devices_desc">No paired Bluetooth adapter was found.\n\n1. Plug your adapter (e.g. vLinker MC+) into the vehicle\'s OBD-II port.\n2. Pair the adapter in your phone\'s Bluetooth settings.\n3. Swipe down to refresh the list.</string>
-    <string name="main_simulation_title">🎮 Demo Mode (Simulation)</string>
-    <string name="main_simulation_desc">Explore all features, screens, and diagnostic data without connecting to a vehicle.</string>
+    <string name="device_selector_cd">Select device</string>
+    <string name="device_refresh_action">Refresh</string>
+    <string name="device_no_paired_title">No paired Bluetooth adapter</string>
+    <string name="device_no_paired_hint">Pair an OBD adapter in your phone\'s Bluetooth settings.</string>
+    <string name="device_demo_subtitle">Simulation without vehicle</string>
     <string name="default_adapter_name">OBD Adapter</string>
     <string name="consumption_regen_format" tools:ignore="TypographyDashes">%1$+.1f kWh/100 km</string>
     <string name="notification_status_format">SoC: %1$.1f%% | Power: %2$.2f kW | Range: %3$d km</string>
@@ -28,9 +28,6 @@
 
     <!-- Logging & Export -->
     <string name="share_log_button">📤 Share diagnostic log</string>
-    <string name="demo_button">🎮 Demo data</string>
-    <string name="demo_button_stop">⏹️ Stop Demo</string>
-    <string name="main_demo_button">🎮 Start Demo mode (no car)</string>
     <string name="status_demo">Demo mode</string>
     <string name="demo_active_toast">Demo mode activated: sample vehicle data displayed.</string>
     <string name="demo_stopped_toast">Demo mode stopped.</string>
@@ -96,8 +93,6 @@
     <string name="tab_settings">Settings</string>
 
     <!-- Settings Tab -->
-    <string name="settings_demo_title">Simulation and Demo Mode</string>
-    <string name="settings_demo_desc">Populates the app with sample vehicle values to test the user interface and calculations without connecting to a car.</string>
     <string name="settings_log_title">Diagnostic CAN Log</string>
     <string name="settings_log_desc">Records CAN bus communication into a file. You can export and share the log for diagnosis or troubleshooting.</string>
     <string name="settings_log_status_title">Communication log available for sharing:</string>
@@ -150,7 +145,8 @@
     <string name="soh_test_result_distance_title">Distance driven (ODO)</string>
     <string name="soh_test_result_consumption_title">Average consumption during test</string>
     <string name="soh_test_result_duration_title">Test duration</string>
-    <string name="soh_test_locked_toast">SoH measurement is active. Stop test before switching tabs.</string>
+    <string name="soh_test_locked_toast">SoH measurement is active. Stop the test before leaving the app.</string>
+    <string name="soh_test_switch_device_locked_toast">SoH measurement is active. Stop the test before switching devices.</string>
     <string name="soh_test_not_enough_soc" formatted="false">SoC decrease was too small (&lt; 1 %). For a reliable calculation, discharge at least 30–60 % of battery.</string>
     <string name="soh_test_not_connected">To start the test, connect to the vehicle or activate Demo mode first.</string>
 
@@ -251,7 +247,7 @@
     <string name="about_license_label">License:</string>
     <string name="about_license_value">EUPL-1.2 (Open Source)</string>
     <string name="about_libraries_label">Used Libraries &amp; Credits:</string>
-    <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Lifecycle &amp; Navigation (Apache 2.0)</string>
+    <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Core, Lifecycle &amp; SplashScreen (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Open GitHub Repository</string>
     <string name="settings_check_updates_button">🔄 Check for updates</string>
     <string name="settings_checking_updates_button">⏳ Checking for updates…</string>
