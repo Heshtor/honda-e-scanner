@@ -3,4 +3,8 @@
     <!-- Light Mode -->
     <color name="colorPrimary">#1A1C20</color>
     <color name="colorBg">#F2F4F7</color>
+
+    <!-- Explicit Splash Backgrounds (for API 26-30 theme override) -->
+    <color name="splashBgLight">#F2F4F7</color>
+    <color name="splashBgDark">#121316</color>
 </resources>

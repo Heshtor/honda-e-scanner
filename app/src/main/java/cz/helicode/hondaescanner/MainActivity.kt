@@ -1,13 +1,20 @@
 package cz.helicode.hondaescanner
 
 import android.Manifest
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
+import android.view.animation.DecelerateInterpolator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -26,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,10 +66,56 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val app = application as HondaEApplication
+        val launchStartMs = app.consumeLaunchStartElapsedRealtime()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            when (app.settingsRepository.loadThemeMode()) {
+                AppThemeMode.DARK -> setTheme(R.style.Theme_HondaEScanner_Starting_Dark)
+                AppThemeMode.LIGHT -> setTheme(R.style.Theme_HondaEScanner_Starting_Light)
+                AppThemeMode.SYSTEM -> Unit
+            }
+        }
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val app = application as HondaEApplication
+        splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
+            val totalSplashDurationMs = 600L
+            val elapsedMs = (SystemClock.elapsedRealtime() - launchStartMs).coerceAtLeast(0L)
+            val remainingMs = (totalSplashDurationMs - elapsedMs).coerceAtLeast(0L)
+
+            val iconView = runCatching { splashScreenViewProvider.iconView }.getOrNull()
+            if (iconView == null || remainingMs == 0L) {
+                splashScreenViewProvider.remove()
+                return@setOnExitAnimationListener
+            }
+
+            var removed = false
+            fun finishSplash() {
+                if (!removed) {
+                    removed = true
+                    splashScreenViewProvider.remove()
+                }
+            }
+
+            AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.25f).apply {
+                        duration = remainingMs
+                        interpolator = DecelerateInterpolator()
+                    },
+                    ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.25f).apply {
+                        duration = remainingMs
+                        interpolator = DecelerateInterpolator()
+                    }
+                )
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) = finishSplash()
+                    override fun onAnimationCancel(animation: Animator) = finishSplash()
+                })
+                start()
+            }
+        }
 
         setContent {
             val themeMode by app.settingsRepository.themeMode.collectAsStateWithLifecycle()

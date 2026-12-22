@@ -2,6 +2,7 @@ package cz.helicode.hondaescanner.data.prefs
 
 import android.app.Activity
 import android.app.LocaleManager
+import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -65,6 +66,23 @@ class SettingsRepository(private val context: Context) {
     fun setThemeMode(mode: AppThemeMode) {
         prefs.edit { putInt(KEY_THEME, mode.prefValue) }
         _themeMode.value = mode
+        applySystemNightMode(mode)
+    }
+
+    /**
+     * Persists the in-app theme choice with Android's [UiModeManager] on Android 12+ (API 31+)
+     * so the system cold-start splash screen matches the app's Light / Dark / System setting.
+     */
+    fun applySystemNightMode(mode: AppThemeMode = loadThemeMode()) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val uiModeManager = context.getSystemService(UiModeManager::class.java) ?: return
+            val nightMode = when (mode) {
+                AppThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                AppThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                AppThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+            }
+            uiModeManager.setApplicationNightMode(nightMode)
+        }
     }
 
     fun getCurrentLanguage(): AppLanguage {

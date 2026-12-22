@@ -5,4 +5,22 @@
         <item name="android:windowBackground">@color/colorBg</item>
     </style>
 
+    <style name="Theme.HondaEScanner.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/colorBg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.HondaEScanner</item>
+    </style>
+
+    <style name="Theme.HondaEScanner.Starting.Light" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splashBgLight</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_light</item>
+        <item name="postSplashScreenTheme">@style/Theme.HondaEScanner</item>
+    </style>
+
+    <style name="Theme.HondaEScanner.Starting.Dark" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splashBgDark</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_dark</item>
+        <item name="postSplashScreenTheme">@style/Theme.HondaEScanner</item>
+    </style>
+
 </resources>

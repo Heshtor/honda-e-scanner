@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="ic_splash_logo" type="drawable">@drawable/ic_splash_logo_light</item>
+</resources>
