@@ -1,14 +1,14 @@
-package cz.helicode.hondaescanner.viewmodel
+package cz.helicode.hondaescanner.ui.update
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cz.helicode.hondaescanner.BuildConfig
-import cz.helicode.hondaescanner.HondaEApplication
 import cz.helicode.hondaescanner.R
-import cz.helicode.hondaescanner.data.update.AppUpdateInfo
-import cz.helicode.hondaescanner.data.update.AppUpdateManager
+import cz.helicode.hondaescanner.data.remote.AppUpdateManager
+import cz.helicode.hondaescanner.data.repository.SettingsRepository
 import cz.helicode.hondaescanner.model.ToastEvent
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -20,23 +20,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import javax.inject.Inject
 
-data class AppUpdateUiState(
-    val isChecking: Boolean = false,
-    val availableUpdate: AppUpdateInfo? = null,
-    val showDialog: Boolean = false,
-    val isDownloading: Boolean = false,
-    val downloadedBytes: Long = 0L,
-    val totalBytes: Long = 0L,
-    val downloadedApkFile: File? = null,
-    val needsInstallPermissionHint: Boolean = false,
-    val errorMessage: String? = null
-)
+@HiltViewModel
+class AppUpdateViewModel @Inject constructor(
+    private val app: Application,
+    private val settingsRepository: SettingsRepository
+) : AndroidViewModel(app) {
 
-class AppUpdateViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val app = application as HondaEApplication
-    private val settingsRepository = app.settingsRepository
     private val _uiState = MutableStateFlow(AppUpdateUiState())
     val uiState: StateFlow<AppUpdateUiState> = _uiState.asStateFlow()
 

@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.ui.screens
+package cz.helicode.hondaescanner.ui.settings
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -31,14 +31,12 @@ import cz.helicode.hondaescanner.ui.components.HondaActionButton
 import cz.helicode.hondaescanner.ui.components.MetricRow
 import cz.helicode.hondaescanner.ui.components.SectionCard
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
-import cz.helicode.hondaescanner.viewmodel.ScannerUiState
 import java.text.SimpleDateFormat
 import java.util.Locale
 
 @Composable
 fun SettingsTab(
-    uiState: ScannerUiState,
-    themeMode: AppThemeMode,
+    uiState: SettingsUiState,
     scrollState: ScrollState = rememberScrollState(),
     onRunDiscoveryScan: () -> Unit,
     onAppVersionTapped: () -> Unit,
@@ -165,17 +163,17 @@ fun SettingsTab(
         ) {
             RadioOptionRow(
                 label = stringResource(R.string.theme_dark),
-                selected = themeMode == AppThemeMode.DARK,
+                selected = uiState.themeMode == AppThemeMode.DARK,
                 onClick = { onSelectTheme(AppThemeMode.DARK) }
             )
             RadioOptionRow(
                 label = stringResource(R.string.theme_light),
-                selected = themeMode == AppThemeMode.LIGHT,
+                selected = uiState.themeMode == AppThemeMode.LIGHT,
                 onClick = { onSelectTheme(AppThemeMode.LIGHT) }
             )
             RadioOptionRow(
                 label = stringResource(R.string.theme_system),
-                selected = themeMode == AppThemeMode.SYSTEM,
+                selected = uiState.themeMode == AppThemeMode.SYSTEM,
                 onClick = { onSelectTheme(AppThemeMode.SYSTEM) }
             )
         }

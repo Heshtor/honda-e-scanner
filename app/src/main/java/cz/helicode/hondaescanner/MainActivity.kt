@@ -37,21 +37,34 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import cz.helicode.hondaescanner.data.prefs.SettingsRepository
-import cz.helicode.hondaescanner.data.update.AppUpdateManager
+import cz.helicode.hondaescanner.data.remote.AppUpdateManager
+import cz.helicode.hondaescanner.data.repository.SettingsRepository
+import cz.helicode.hondaescanner.data.repository.VehicleSessionRepository
 import cz.helicode.hondaescanner.model.AppThemeMode
 import cz.helicode.hondaescanner.model.ToastEvent
-import cz.helicode.hondaescanner.ui.components.AppUpdateDialog
 import cz.helicode.hondaescanner.ui.components.BrandedToastOverlay
-import cz.helicode.hondaescanner.ui.screens.DashboardScreen
+import cz.helicode.hondaescanner.ui.dashboard.DashboardScreen
+import cz.helicode.hondaescanner.ui.dashboard.DashboardTab
+import cz.helicode.hondaescanner.ui.dashboard.DashboardViewModel
+import cz.helicode.hondaescanner.ui.settings.SettingsViewModel
+import cz.helicode.hondaescanner.ui.sohtest.SohTestViewModel
 import cz.helicode.hondaescanner.ui.theme.HondaEScannerTheme
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
-import cz.helicode.hondaescanner.viewmodel.AppUpdateViewModel
-import cz.helicode.hondaescanner.viewmodel.ScannerViewModel
+import cz.helicode.hondaescanner.ui.update.AppUpdateDialog
+import cz.helicode.hondaescanner.ui.update.AppUpdateViewModel
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.merge
 import java.io.File
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var vehicleSessionRepository: VehicleSessionRepository
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(SettingsRepository.wrapContextWithLocale(newBase))
@@ -110,7 +123,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            val themeMode by app.settingsRepository.themeMode.collectAsStateWithLifecycle()
+            val themeMode by settingsRepository.themeMode.collectAsStateWithLifecycle()
 
             val isDark = when (themeMode) {
                 AppThemeMode.DARK -> true
@@ -127,7 +140,6 @@ class MainActivity : ComponentActivity() {
 
             HondaEScannerTheme(themeMode = themeMode) {
                 HondaEScannerApp(
-                    themeMode = themeMode,
                     onShareLogUri = { uri -> shareDiagnosticLog(uri) }
                 )
             }
@@ -157,12 +169,16 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun HondaEScannerApp(
-        themeMode: AppThemeMode,
         onShareLogUri: (Uri) -> Unit
     ) {
-        val scannerVm: ScannerViewModel = viewModel()
+        val dashboardVm: DashboardViewModel = viewModel()
+        val sohTestVm: SohTestViewModel = viewModel()
+        val settingsVm: SettingsViewModel = viewModel()
         val updateVm: AppUpdateViewModel = viewModel()
-        val uiState by scannerVm.uiState.collectAsStateWithLifecycle()
+
+        val uiState by dashboardVm.uiState.collectAsStateWithLifecycle()
+        val sohTestState by sohTestVm.uiState.collectAsStateWithLifecycle()
+        val settingsState by settingsVm.uiState.collectAsStateWithLifecycle()
         val updateState by updateVm.uiState.collectAsStateWithLifecycle()
 
         var activeToast by remember { mutableStateOf<ToastEvent?>(null) }
@@ -171,7 +187,7 @@ class MainActivity : ComponentActivity() {
         val permissionLauncher = rememberLauncherForActivityResult(
             contract = ActivityResultContracts.RequestMultiplePermissions()
         ) {
-            scannerVm.refreshPairedDevices()
+            dashboardVm.refreshPairedDevices()
         }
 
         val unknownSourcesLauncher = rememberLauncherForActivityResult(
@@ -234,8 +250,13 @@ class MainActivity : ComponentActivity() {
             updateVm.checkOnStartupOnce()
         }
 
-        LaunchedEffect(scannerVm, updateVm) {
-            merge(scannerVm.toastEvents, updateVm.toastEvents).collect { event ->
+        LaunchedEffect(dashboardVm, settingsVm, updateVm) {
+            merge(
+                vehicleSessionRepository.toastEvents,
+                dashboardVm.toastEvents,
+                settingsVm.toastEvents,
+                updateVm.toastEvents
+            ).collect { event ->
                 activeToast = event
             }
         }
@@ -247,8 +268,9 @@ class MainActivity : ComponentActivity() {
         ) {
             DashboardScreen(
                 uiState = uiState,
-                themeMode = themeMode,
-                onSelectDevice = scannerVm::selectDevice,
+                sohTestState = sohTestState,
+                settingsState = settingsState,
+                onSelectDevice = dashboardVm::selectDevice,
                 onRefreshDevices = { notifyIfUnavailable ->
                     if (notifyIfUnavailable) {
                         val missing = requiredPermissions()
@@ -256,33 +278,38 @@ class MainActivity : ComponentActivity() {
                             permissionLauncher.launch(missing)
                         }
                     }
-                    scannerVm.refreshPairedDevices(notifyIfUnavailable = notifyIfUnavailable)
+                    dashboardVm.refreshPairedDevices(notifyIfUnavailable = notifyIfUnavailable)
                 },
-                onSohTestBackBlocked = scannerVm::notifySohTestBackBlocked,
-                onSohTestDeviceSwitchBlocked = scannerVm::notifySohTestDeviceSwitchBlocked,
-                onConnectActionClick = scannerVm::onConnectActionClicked,
-                onSelectTab = scannerVm::selectTab,
-                onShowCellsClick = scannerVm::onShowCellsClicked,
-                onDismissCellsDialog = scannerVm::dismissCellsDialog,
-                onShowModuleTempsClick = scannerVm::onShowModuleTempsClicked,
-                onDismissModuleTempsDialog = scannerVm::dismissModuleTempsDialog,
-                onReadDtcClick = scannerVm::onReadDtcClicked,
-                onDismissDtcDialog = scannerVm::dismissDtcDialog,
-                onToggleSohTest = scannerVm::onToggleSohTestClicked,
-                onRunDiscoveryScan = scannerVm::onRunDiscoveryScanClicked,
-                onAppVersionTapped = scannerVm::onAppVersionTapped,
+                onSohTestBackBlocked = dashboardVm::notifySohTestBackBlocked,
+                onSohTestDeviceSwitchBlocked = dashboardVm::notifySohTestDeviceSwitchBlocked,
+                onConnectActionClick = dashboardVm::onConnectActionClicked,
+                onSelectTab = { tab ->
+                    dashboardVm.selectTab(tab)
+                    if (tab == DashboardTab.SETTINGS) {
+                        settingsVm.refreshLogInfo()
+                    }
+                },
+                onShowCellsClick = dashboardVm::onShowCellsClicked,
+                onDismissCellsDialog = dashboardVm::dismissCellsDialog,
+                onShowModuleTempsClick = dashboardVm::onShowModuleTempsClicked,
+                onDismissModuleTempsDialog = dashboardVm::dismissModuleTempsDialog,
+                onReadDtcClick = dashboardVm::onReadDtcClicked,
+                onDismissDtcDialog = dashboardVm::dismissDtcDialog,
+                onToggleSohTest = sohTestVm::onToggleSohTestClicked,
+                onRunDiscoveryScan = settingsVm::onRunDiscoveryScanClicked,
+                onAppVersionTapped = settingsVm::onAppVersionTapped,
                 onShareLog = {
                     try {
-                        val uri = scannerVm.prepareShareLogUri()
+                        val uri = settingsVm.prepareShareLogUri()
                         if (uri != null) {
                             onShareLogUri(uri)
                         }
                     } catch (e: Exception) {
-                        scannerVm.notifyShareLogError(e.message ?: "")
+                        settingsVm.notifyShareLogError(e.message ?: "")
                     }
                 },
-                onSelectLanguage = { lang -> scannerVm.onLanguageSelected(lang, this@MainActivity) },
-                onSelectTheme = scannerVm::onThemeModeSelected,
+                onSelectLanguage = { lang -> settingsVm.onLanguageSelected(lang, this@MainActivity) },
+                onSelectTheme = settingsVm::onThemeModeSelected,
                 isCheckingUpdate = updateState.isChecking,
                 onCheckForUpdates = { updateVm.checkForUpdates(isManual = true) }
             )

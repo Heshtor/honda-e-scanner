@@ -247,7 +247,7 @@
     <string name="about_license_label">Licence:</string>
     <string name="about_license_value">EUPL-1.2 (Open Source)</string>
     <string name="about_libraries_label">Použité knihovny a licence:</string>
-    <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Core, Lifecycle &amp; SplashScreen (Apache 2.0)</string>
+    <string name="about_libraries_list">• Kotlin &amp; Coroutines (Apache 2.0)\n• Jetpack Compose &amp; Material 3 (Apache 2.0)\n• AndroidX Core, Lifecycle &amp; SplashScreen (Apache 2.0)\n• Dagger Hilt (Apache 2.0)</string>
     <string name="settings_github_button">🌐 Otevřít GitHub repozitář</string>
     <string name="settings_check_updates_button">🔄 Zkontrolovat aktualizace</string>
     <string name="settings_checking_updates_button">⏳ Kontroluji aktualizace…</string>

@@ -1,7 +1,6 @@
-package cz.helicode.hondaescanner
+package cz.helicode.hondaescanner.data.remote
 
-import cz.helicode.hondaescanner.data.update.AppUpdateManager
-import cz.helicode.hondaescanner.data.update.ReleaseAssetCandidate
+import cz.helicode.hondaescanner.data.remote.dto.ReleaseAssetCandidate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

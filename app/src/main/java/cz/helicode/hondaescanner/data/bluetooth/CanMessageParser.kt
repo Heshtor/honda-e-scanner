@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.data.can
+package cz.helicode.hondaescanner.data.bluetooth
 
 import cz.helicode.hondaescanner.model.ChargingConnection
 import cz.helicode.hondaescanner.model.DriveGear

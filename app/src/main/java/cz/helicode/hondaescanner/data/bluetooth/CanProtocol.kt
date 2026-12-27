@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.data.can
+package cz.helicode.hondaescanner.data.bluetooth
 
 import androidx.annotation.StringRes
 import cz.helicode.hondaescanner.R

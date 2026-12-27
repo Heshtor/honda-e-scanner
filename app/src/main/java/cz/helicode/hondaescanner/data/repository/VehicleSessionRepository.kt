@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.viewmodel
+package cz.helicode.hondaescanner.data.repository
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
@@ -17,21 +16,18 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
-import cz.helicode.hondaescanner.HondaEApplication
 import cz.helicode.hondaescanner.MainActivity
 import cz.helicode.hondaescanner.R
-import cz.helicode.hondaescanner.data.can.CanMessageParser
-import cz.helicode.hondaescanner.data.can.CanProtocol
-import cz.helicode.hondaescanner.data.can.CanTrafficLogger
+import cz.helicode.hondaescanner.data.bluetooth.BluetoothSerialClient
+import cz.helicode.hondaescanner.data.bluetooth.CanMessageParser
+import cz.helicode.hondaescanner.data.bluetooth.CanProtocol
 import cz.helicode.hondaescanner.data.demo.DemoSimulator
-import cz.helicode.hondaescanner.model.AppLanguage
-import cz.helicode.hondaescanner.model.AppThemeMode
+import cz.helicode.hondaescanner.data.local.CanTrafficLogger
 import cz.helicode.hondaescanner.model.BluetoothDeviceItem
 import cz.helicode.hondaescanner.model.CanLogInfo
 import cz.helicode.hondaescanner.model.ConnectionStatus
 import cz.helicode.hondaescanner.model.DiscoveryScanState
+import cz.helicode.hondaescanner.model.DriveGear
 import cz.helicode.hondaescanner.model.DtcScanState
 import cz.helicode.hondaescanner.model.EcuDtcResult
 import cz.helicode.hondaescanner.model.SohTestResult
@@ -40,8 +36,10 @@ import cz.helicode.hondaescanner.model.StatusMessage
 import cz.helicode.hondaescanner.model.ToastEvent
 import cz.helicode.hondaescanner.model.VehicleTelemetry
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -61,17 +59,10 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-enum class DashboardTab {
-    OVERVIEW,
-    BATTERY,
-    TEMPERATURES,
-    POWER,
-    VEHICLE,
-    SOH_TEST,
-    SETTINGS
-}
-
-data class ScannerUiState(
+/**
+ * Shared live vehicle session state observed by Dashboard, SoH Test, and Settings ViewModels.
+ */
+data class VehicleSessionState(
     val deviceName: String = BluetoothDeviceItem.DEMO_NAME,
     val deviceMac: String = BluetoothDeviceItem.DEMO_MAC,
     val isSelectedDeviceDemo: Boolean = true,
@@ -81,41 +72,39 @@ data class ScannerUiState(
     val carConnected: Boolean = false,
     val isDemoMode: Boolean = false,
     val statusMessage: StatusMessage = StatusMessage.Idle,
-    val selectedTab: DashboardTab = DashboardTab.OVERVIEW,
     val telemetry: VehicleTelemetry = VehicleTelemetry(),
     val sohTest: SohTestState = SohTestState(),
     val dtcScan: DtcScanState = DtcScanState(),
     val discoveryScan: DiscoveryScanState = DiscoveryScanState(),
-    val isDebugDiscoveryUnlocked: Boolean = false,
-    val logInfo: CanLogInfo = CanLogInfo(),
-    val currentLanguage: AppLanguage = AppLanguage.CZECH,
-    val showCellsDialog: Boolean = false,
-    val showModuleTempsDialog: Boolean = false
+    val logInfo: CanLogInfo = CanLogInfo()
 )
 
-class ScannerViewModel(application: Application) : AndroidViewModel(application) {
-
+/**
+ * Single source of truth for the active OBD-II / CAN Bluetooth or Demo session,
+ * live vehicle telemetry, SoH energy integration test, DTC / Discovery scans,
+ * WakeLock, CAN traffic logging, and ongoing status notification.
+ */
+class VehicleSessionRepository(
+    private val app: Application,
+    private val bluetoothClient: BluetoothSerialClient,
+    private val settingsRepository: SettingsRepository,
+    private val demoSimulator: DemoSimulator
+) {
     companion object {
-        private const val TAG = "ScannerViewModel"
+        private const val TAG = "VehicleSessionRepo"
         private const val NOTIFICATION_CHANNEL_ID = "SoC"
         private const val NOTIFICATION_ID = 23
         private const val NOTIFICATION_ACCENT_COLOR = 0xFF00838F.toInt()
     }
 
-    private val app = application as HondaEApplication
-    private val bluetoothClient = app.bluetoothClient
-    private val settingsRepository = app.settingsRepository
-    private val demoSimulator = DemoSimulator()
+    private val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private val _uiState = MutableStateFlow(
-        ScannerUiState(
-            currentLanguage = settingsRepository.getCurrentLanguage(),
+    private val _state = MutableStateFlow(
+        VehicleSessionState(
             logInfo = CanTrafficLogger.getLogInfo(app)
         )
     )
-    val uiState: StateFlow<ScannerUiState> = _uiState.asStateFlow()
-
-    val themeMode: StateFlow<AppThemeMode> = settingsRepository.themeMode
+    val state: StateFlow<VehicleSessionState> = _state.asStateFlow()
 
     private val _toastEvents = MutableSharedFlow<ToastEvent>(extraBufferCapacity = 8)
     val toastEvents: SharedFlow<ToastEvent> = _toastEvents.asSharedFlow()
@@ -133,7 +122,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private var dtcScanRequested: Boolean = false
     @Volatile
     private var discoveryScanRequested: Boolean = false
-    private var versionTapCount: Int = 0
     private var lastEpochNotification: Long = 0L
     private var wakeLock: PowerManager.WakeLock? = null
 
@@ -149,15 +137,14 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         val initialDevice = savedLast ?: BluetoothDeviceItem.demoDevice()
         val savedVin = if (initialDevice.isDemo) "" else settingsRepository.getSavedVin().orEmpty()
 
-        _uiState.update {
+        _state.update {
             it.copy(
                 deviceName = initialDevice.name,
                 deviceMac = initialDevice.macAddress,
                 isSelectedDeviceDemo = initialDevice.isDemo,
                 isBluetoothAvailable = bluetoothClient.isBluetoothAvailable,
                 telemetry = if (savedVin.isNotEmpty()) it.telemetry.copy(vin = savedVin) else it.telemetry,
-                logInfo = CanTrafficLogger.getLogInfo(app),
-                currentLanguage = settingsRepository.getCurrentLanguage()
+                logInfo = CanTrafficLogger.getLogInfo(app)
             )
         }
         refreshPairedDevices()
@@ -169,18 +156,18 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             emitToast(R.string.no_bluetooth, isLong = true)
         }
         val defaultName = app.getString(R.string.default_adapter_name)
-        viewModelScope.launch {
+        sessionScope.launch {
             val paired = withContext(Dispatchers.IO) {
                 bluetoothClient.getPairedDevices(defaultName)
             }
-            val currentState = _uiState.value
+            val currentState = _state.value
             val matchedSelected = if (!currentState.isSelectedDeviceDemo) {
                 paired.firstOrNull { it.macAddress == currentState.deviceMac }
             } else null
             if (matchedSelected != null && matchedSelected.name != currentState.deviceName) {
                 settingsRepository.saveLastConnectedDevice(matchedSelected)
             }
-            _uiState.update { state ->
+            _state.update { state ->
                 state.copy(
                     deviceName = matchedSelected?.name ?: state.deviceName,
                     pairedDevices = paired,
@@ -190,13 +177,17 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun selectDevice(device: BluetoothDeviceItem) {
-        val current = _uiState.value
-        if (device.macAddress == current.deviceMac) return
+    /**
+     * Switches the selected Bluetooth adapter or Demo device.
+     * @return true if the device changed, false if already selected or blocked by an active SoH test.
+     */
+    fun selectDevice(device: BluetoothDeviceItem): Boolean {
+        val current = _state.value
+        if (device.macAddress == current.deviceMac) return false
 
         if (current.sohTest.isRunning) {
             emitToast(R.string.soh_test_switch_device_locked_toast, isLong = false)
-            return
+            return false
         }
 
         val wasActiveBt = !current.isDemoMode && current.connectionStatus != ConnectionStatus.DISCONNECTED
@@ -215,7 +206,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
         if (wasActiveBt) {
             disconnectJob?.cancel()
-            disconnectJob = viewModelScope.launch {
+            disconnectJob = sessionScope.launch {
                 bluetoothClient.disconnect()
             }
         }
@@ -225,7 +216,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
 
         val savedVin = if (device.isDemo) "" else settingsRepository.getSavedVin().orEmpty()
-        _uiState.update { state ->
+        _state.update { state ->
             state.copy(
                 deviceName = device.name,
                 deviceMac = device.macAddress,
@@ -238,48 +229,22 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 sohTest = SohTestState(),
                 dtcScan = DtcScanState(),
                 discoveryScan = DiscoveryScanState(),
-                showCellsDialog = false,
-                showModuleTempsDialog = false,
                 logInfo = CanTrafficLogger.getLogInfo(app)
             )
         }
-    }
-
-    fun selectTab(tab: DashboardTab) {
-        _uiState.update { it.copy(selectedTab = tab) }
-        if (tab == DashboardTab.SETTINGS) {
-            refreshLogInfo()
-        }
-    }
-
-    fun onAppVersionTapped() {
-        if (_uiState.value.isDebugDiscoveryUnlocked) return
-        versionTapCount++
-        val remaining = 10 - versionTapCount
-        when {
-            remaining <= 0 -> {
-                _uiState.update { it.copy(isDebugDiscoveryUnlocked = true) }
-                emitToast(R.string.debug_discovery_unlocked_toast, isLong = true)
-            }
-            remaining in 1..3 -> {
-                emitToast(app.getString(R.string.debug_discovery_countdown_toast, remaining), isLong = false)
-            }
-        }
+        return true
     }
 
     fun refreshLogInfo() {
-        _uiState.update {
-            it.copy(
-                logInfo = CanTrafficLogger.getLogInfo(app),
-                currentLanguage = settingsRepository.getCurrentLanguage()
-            )
+        _state.update {
+            it.copy(logInfo = CanTrafficLogger.getLogInfo(app))
         }
     }
 
     // region Bluetooth & CAN Loop
 
     fun onConnectActionClicked() {
-        val state = _uiState.value
+        val state = _state.value
         if (state.isSelectedDeviceDemo) {
             if (state.isDemoMode) {
                 disableDemoMode()
@@ -305,7 +270,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun connect() {
-        val mac = _uiState.value.deviceMac
+        val mac = _state.value.deviceMac
         if (mac.isBlank() || mac == BluetoothDeviceItem.DEMO_MAC) return
         if (!bluetoothClient.isBluetoothAvailable) {
             emitToast(R.string.bluetooth_unavailable, isLong = true)
@@ -315,16 +280,16 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         connectionJob?.cancel()
         retryEnabled = true
 
-        connectionJob = viewModelScope.launch {
+        connectionJob = sessionScope.launch {
             disconnectJob?.join()
             var attempt = 0
             while (isActive && retryEnabled && attempt < CanProtocol.MAX_RETRY) {
                 attempt++
-                _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
+                _state.update { it.copy(connectionStatus = ConnectionStatus.CONNECTING) }
 
                 val result = bluetoothClient.connect(mac)
                 if (result.isSuccess) {
-                    _uiState.update { it.copy(connectionStatus = ConnectionStatus.CONNECTED) }
+                    _state.update { it.copy(connectionStatus = ConnectionStatus.CONNECTED) }
                     emitToast(R.string.connected, isLong = false)
                     runCanSessionLoop()
                     return@launch
@@ -345,7 +310,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         connectionJob?.cancel()
         connectionJob = null
         disconnectJob?.cancel()
-        disconnectJob = viewModelScope.launch {
+        disconnectJob = sessionScope.launch {
             disconnectInternal()
         }
     }
@@ -356,7 +321,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         bluetoothClient.disconnect()
         CanTrafficLogger.stopLogging()
         runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
-        _uiState.update {
+        _state.update {
             it.copy(
                 connectionStatus = ConnectionStatus.DISCONNECTED,
                 carConnected = false,
@@ -369,7 +334,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun runCanSessionLoop() = withContext(Dispatchers.IO) {
         try {
-            CanTrafficLogger.startLogging(app, _uiState.value.telemetry.vin)
+            CanTrafficLogger.startLogging(app, _state.value.telemetry.vin)
             refreshLogInfo()
             updateStatusMessage(StatusMessage.CanConnecting)
 
@@ -381,7 +346,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 }
             }
 
-            _uiState.update { state ->
+            _state.update { state ->
                 val displayVin = state.telemetry.vin.ifBlank { "HONDA_E" }
                 state.copy(
                     carConnected = true,
@@ -392,7 +357,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             delay(250L)
 
             while (isActive) {
-                if (_uiState.value.sohTest.isRunning) {
+                if (_state.value.sohTest.isRunning) {
                     runSohTestStep()
                 } else if (dtcScanRequested) {
                     runDtcScan()
@@ -410,7 +375,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                             delay(CanProtocol.COMMAND_DELAY_MS)
                         }
                         // Retry Maintenance Minder once while still on ECU 60 if car was asleep at connect
-                        if (command == "22702A" && !_uiState.value.telemetry.hasServiceIntervalData) {
+                        if (command == "22702A" && !_state.value.telemetry.hasServiceIntervalData) {
                             if (sendAndParseCanCommand("227060")) {
                                 parsedCount++
                             }
@@ -418,7 +383,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
 
-                    val t = _uiState.value.telemetry
+                    val t = _state.value.telemetry
                     val gearName = gearString(t.computeGear(isActiveSession = true))
                     CanTrafficLogger.logInfo(
                         String.format(
@@ -485,7 +450,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
         val payload = CanMessageParser.reassembleResponse(rawLines)
         val sourceEcu = CanMessageParser.extractSourceEcu(rawLines)
-        val result = CanMessageParser.parsePayload(_uiState.value.telemetry, payload, sourceEcu)
+        val result = CanMessageParser.parsePayload(_state.value.telemetry, payload, sourceEcu)
 
         if (result.detectedVin != null) {
             settingsRepository.saveVin(result.detectedVin)
@@ -493,7 +458,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
 
         if (result.parsedValidMetric) {
-            _uiState.update { state ->
+            _state.update { state ->
                 val updatedTelemetry = result.telemetry.let { t ->
                     val spd = t.effectiveSpeed
                     val cons = if (spd > 2.0) (t.powerKw / spd) * 100.0 else 0.0
@@ -514,7 +479,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun runSohTestStep() {
-        val state = _uiState.value
+        val state = _state.value
         if (state.sohTest.isStopping) {
             runCatching {
                 CanProtocol.ECU_60_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
@@ -522,7 +487,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                 CanProtocol.ECU_15_HEADER_COMMANDS.forEach { sendAndParseCanCommand(it) }
                 sendAndParseCanCommand("222029") // SoC
             }
-            val latest = _uiState.value.telemetry
+            val latest = _state.value.telemetry
             finishSohTestCalculations(stopSoc = latest.soc, stopOdo = latest.odo)
             return
         }
@@ -539,10 +504,10 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         if (sohTestLastElapsedRealtimeMs > 0L) {
             val dtSeconds = (now - sohTestLastElapsedRealtimeMs) / 1000.0
             if (dtSeconds > 0.0 && dtSeconds < 10.0) {
-                val t = _uiState.value.telemetry
+                val t = _state.value.telemetry
                 val deltaKwh = (t.powerKw * dtSeconds) / 3600.0
 
-                _uiState.update { current ->
+                _state.update { current ->
                     val s = current.sohTest
                     val newNet = s.totalNetEnergyKwh + deltaKwh
                     val newDis = s.totalDischargeKwh + if (deltaKwh > 0) deltaKwh else 0.0
@@ -559,7 +524,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     )
                 }
 
-                val sAfter = _uiState.value.sohTest
+                val sAfter = _state.value.sohTest
                 CanTrafficLogger.logInfo(
                     String.format(
                         Locale.ENGLISH,
@@ -675,7 +640,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                         CanMessageParser.DiscoveryResponseKind.NO_ANSWER -> {
                             if (probe.skipRestIfNoAnswer && index == 0) {
                                 completed += (probe.commands.size - 1)
-                                _uiState.update { state ->
+                                _state.update { state ->
                                     state.copy(
                                         discoveryScan = state.discoveryScan.copy(
                                             completedCommands = completed,
@@ -688,7 +653,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                         }
                     }
 
-                    _uiState.update { state ->
+                    _state.update { state ->
                         state.copy(
                             discoveryScan = state.discoveryScan.copy(
                                 completedCommands = completed,
@@ -703,7 +668,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             CanTrafficLogger.logInfo(
                 "[DISCOVERY_SCAN_DONE] hits=$hits, probed=$probed, aliveEcus=${aliveEcus.joinToString(", ")}"
             )
-            _uiState.update { state ->
+            _state.update { state ->
                 state.copy(
                     discoveryScan = DiscoveryScanState(
                         isRunning = false,
@@ -718,7 +683,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             emitToast(app.getString(R.string.discovery_scan_done_toast, hits), isLong = true)
         } finally {
             discoveryScanRequested = false
-            _uiState.update { state ->
+            _state.update { state ->
                 if (state.discoveryScan.isRunning) {
                     state.copy(discoveryScan = state.discoveryScan.copy(isRunning = false))
                 } else state
@@ -727,7 +692,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun onRunDiscoveryScanClicked() {
-        val state = _uiState.value
+        val state = _state.value
         if (!state.carConnected || state.isDemoMode) {
             emitToast(R.string.discovery_scan_not_connected, isLong = false)
             return
@@ -740,7 +705,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         discoveryScanRequested = true
-        _uiState.update {
+        _state.update {
             it.copy(
                 discoveryScan = DiscoveryScanState(
                     isRunning = true,
@@ -790,7 +755,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     "[DTC_SCAN] ECU=DA${target.ecuHex} responded=$responded dtcs=${dtcs.joinToString(",") { it.code }.ifEmpty { "NONE" }}"
                 )
 
-                _uiState.update { state ->
+                _state.update { state ->
                     state.copy(
                         dtcScan = state.dtcScan.copy(
                             completedEcus = idx + 1,
@@ -804,7 +769,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             val totalFaults = results.sumOf { it.dtcs.size }
             CanTrafficLogger.logInfo("[DTC_SCAN_DONE] totalFaults=$totalFaults across $total ECUs")
 
-            _uiState.update { state ->
+            _state.update { state ->
                 state.copy(
                     dtcScan = DtcScanState(
                         isScanning = false,
@@ -818,7 +783,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             }
         } finally {
             dtcScanRequested = false
-            _uiState.update { state ->
+            _state.update { state ->
                 if (state.dtcScan.isScanning) {
                     state.copy(dtcScan = state.dtcScan.copy(isScanning = false))
                 } else state
@@ -827,7 +792,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun onReadDtcClicked() {
-        val state = _uiState.value
+        val state = _state.value
         if (state.isDemoMode) {
             val demoResults = CanProtocol.DTC_SCAN_ECUS.map { target ->
                 EcuDtcResult(
@@ -837,7 +802,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                     responded = true
                 )
             }
-            _uiState.update {
+            _state.update {
                 it.copy(
                     dtcScan = DtcScanState(
                         isScanning = false,
@@ -862,7 +827,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         dtcScanRequested = true
-        _uiState.update {
+        _state.update {
             it.copy(
                 dtcScan = DtcScanState(
                     isScanning = true,
@@ -877,7 +842,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun dismissDtcDialog() {
-        _uiState.update { it.copy(dtcScan = it.dtcScan.copy(showDialog = false)) }
+        _state.update { it.copy(dtcScan = it.dtcScan.copy(showDialog = false)) }
     }
 
     // endregion
@@ -885,7 +850,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     // region SoH Test Controls
 
     fun onToggleSohTestClicked() {
-        val state = _uiState.value
+        val state = _state.value
         if (!state.sohTest.isRunning) {
             if (!state.carConnected && !state.isDemoMode) {
                 emitToast(R.string.soh_test_not_connected, isLong = false)
@@ -899,7 +864,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     @SuppressLint("WakelockTimeout")
     private fun startSohTest() {
-        val state = _uiState.value
+        val state = _state.value
         if (!state.carConnected && !state.isDemoMode) {
             emitToast(R.string.soh_test_not_connected, isLong = false)
             return
@@ -930,7 +895,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             String.format(Locale.ENGLISH, "[SOH_TEST_STARTED] StartSoC=%.2f%%, StartOdo=%dkm", startSoc, startOdo)
         )
 
-        _uiState.update { current ->
+        _state.update { current ->
             current.copy(
                 telemetry = current.telemetry.copy(soc = currentSoc, odo = currentOdo),
                 sohTest = SohTestState(
@@ -947,7 +912,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
 
     private fun stopSohTest() {
         releaseWakeLock()
-        val state = _uiState.value
+        val state = _state.value
 
         if (state.isDemoMode) {
             var s = state.sohTest
@@ -966,7 +931,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             val calcDeltaSoc = max(1.05, (((s.totalNetEnergyKwh / targetNetCapacity) * 100.0) * 100.0).roundToInt() / 100.0)
             val stopSoc = ((s.startSoc - calcDeltaSoc) * 100.0).roundToInt() / 100.0
 
-            _uiState.update {
+            _state.update {
                 it.copy(
                     telemetry = it.telemetry.copy(odo = stopOdo, soc = stopSoc),
                     sohTest = s.copy(isRunning = false)
@@ -974,7 +939,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             }
             finishSohTestCalculations(stopSoc = stopSoc, stopOdo = stopOdo)
         } else if (state.connectionStatus == ConnectionStatus.CONNECTED && state.carConnected) {
-            _uiState.update {
+            _state.update {
                 it.copy(sohTest = it.sohTest.copy(isStopping = true))
             }
         } else {
@@ -986,7 +951,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun finishSohTestCalculations(stopSoc: Double, stopOdo: Int) {
-        val state = _uiState.value
+        val state = _state.value
         val s = state.sohTest
 
         var rawDurationMs = System.currentTimeMillis() - sohTestStartSysTimeMs
@@ -1033,7 +998,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             null
         }
 
-        _uiState.update { current ->
+        _state.update { current ->
             current.copy(
                 sohTest = current.sohTest.copy(
                     isRunning = false,
@@ -1060,7 +1025,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         val initialTelemetry = demoSimulator.reset()
         val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
 
-        _uiState.update {
+        _state.update {
             it.copy(
                 isDemoMode = true,
                 carConnected = false,
@@ -1071,21 +1036,21 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
         emitToast(R.string.demo_active_toast, isLong = false)
 
-        demoJob = viewModelScope.launch {
+        demoJob = sessionScope.launch {
             var tick = 0
-            while (isActive && _uiState.value.isDemoMode) {
-                val runningSoh = _uiState.value.sohTest.isRunning
+            while (isActive && _state.value.isDemoMode) {
+                val runningSoh = _state.value.sohTest.isRunning
                 delay(if (runningSoh) 400L else 600L)
                 tick++
 
-                if (_uiState.value.sohTest.isRunning) {
+                if (_state.value.sohTest.isRunning) {
                     val elapsed = System.currentTimeMillis() - sohTestStartSysTimeMs
                     val (nextTel, nextSoh) = demoSimulator.stepSohTest(
-                        telemetry = _uiState.value.telemetry,
-                        sohState = _uiState.value.sohTest,
+                        telemetry = _state.value.telemetry,
+                        sohState = _state.value.sohTest,
                         elapsedMs = elapsed
                     )
-                    _uiState.update { state ->
+                    _state.update { state ->
                         val msg = if (nextSoh.sampleCount % 38 == 0) {
                             StatusMessage.UpdatedDemo(
                                 SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
@@ -1094,9 +1059,9 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
                         state.copy(telemetry = nextTel, sohTest = nextSoh, statusMessage = msg)
                     }
                 } else {
-                    val nextTel = demoSimulator.stepOverview(_uiState.value.telemetry)
+                    val nextTel = demoSimulator.stepOverview(_state.value.telemetry)
                     val nowStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
-                    _uiState.update { state ->
+                    _state.update { state ->
                         state.copy(
                             telemetry = nextTel,
                             statusMessage = StatusMessage.UpdatedDemo(nowStr)
@@ -1114,13 +1079,13 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     private fun disableDemoMode(silent: Boolean = false) {
         demoJob?.cancel()
         demoJob = null
-        if (_uiState.value.sohTest.isRunning) {
+        if (_state.value.sohTest.isRunning) {
             stopSohTest()
         }
         runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
 
-        val savedVin = if (_uiState.value.isSelectedDeviceDemo) "" else settingsRepository.getSavedVin().orEmpty()
-        _uiState.update {
+        val savedVin = if (_state.value.isSelectedDeviceDemo) "" else settingsRepository.getSavedVin().orEmpty()
+        _state.update {
             it.copy(
                 isDemoMode = false,
                 carConnected = false,
@@ -1134,64 +1099,6 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         if (!silent) {
             emitToast(R.string.demo_stopped_toast, isLong = false)
         }
-    }
-
-    // endregion
-
-    // region Dialogs & Settings
-
-    fun onShowCellsClicked() {
-        if (!_uiState.value.telemetry.hasCellVoltageData) {
-            emitToast(R.string.cells_no_data, isLong = false)
-            return
-        }
-        _uiState.update { it.copy(showCellsDialog = true) }
-    }
-
-    fun dismissCellsDialog() {
-        _uiState.update { it.copy(showCellsDialog = false) }
-    }
-
-    fun onShowModuleTempsClicked() {
-        if (!_uiState.value.telemetry.hasModuleTempData) {
-            emitToast(R.string.module_temps_no_data, isLong = false)
-            return
-        }
-        _uiState.update { it.copy(showModuleTempsDialog = true) }
-    }
-
-    fun dismissModuleTempsDialog() {
-        _uiState.update { it.copy(showModuleTempsDialog = false) }
-    }
-
-    fun onLanguageSelected(language: AppLanguage, activity: android.app.Activity?) {
-        settingsRepository.setLanguage(language, activity)
-        _uiState.update { it.copy(currentLanguage = language) }
-    }
-
-    fun onThemeModeSelected(mode: AppThemeMode) {
-        settingsRepository.setThemeMode(mode)
-    }
-
-    fun prepareShareLogUri(): Uri? {
-        val uri = CanTrafficLogger.getShareUri(app)
-        refreshLogInfo()
-        if (uri == null) {
-            emitToast(R.string.no_log_to_export, isLong = false)
-        }
-        return uri
-    }
-
-    fun notifySohTestBackBlocked() {
-        emitToast(R.string.soh_test_locked_toast, isLong = false)
-    }
-
-    fun notifySohTestDeviceSwitchBlocked() {
-        emitToast(R.string.soh_test_switch_device_locked_toast, isLong = false)
-    }
-
-    fun notifyShareLogError(message: String) {
-        emitToast(app.getString(R.string.log_export_error, message), isLong = true)
     }
 
     // endregion
@@ -1217,7 +1124,7 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         try {
-            val state = _uiState.value
+            val state = _state.value
             val t = state.telemetry
             val s = state.sohTest
 
@@ -1266,16 +1173,16 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    private fun gearString(gear: cz.helicode.hondaescanner.model.DriveGear): String = when (gear) {
-        cz.helicode.hondaescanner.model.DriveGear.PARK -> app.getString(R.string.gear_park)
-        cz.helicode.hondaescanner.model.DriveGear.DRIVE -> app.getString(R.string.gear_drive)
-        cz.helicode.hondaescanner.model.DriveGear.REVERSE -> app.getString(R.string.gear_reverse)
-        cz.helicode.hondaescanner.model.DriveGear.NEUTRAL -> app.getString(R.string.gear_neutral)
-        cz.helicode.hondaescanner.model.DriveGear.UNKNOWN -> app.getString(R.string.gear_placeholder)
+    private fun gearString(gear: DriveGear): String = when (gear) {
+        DriveGear.PARK -> app.getString(R.string.gear_park)
+        DriveGear.DRIVE -> app.getString(R.string.gear_drive)
+        DriveGear.REVERSE -> app.getString(R.string.gear_reverse)
+        DriveGear.NEUTRAL -> app.getString(R.string.gear_neutral)
+        DriveGear.UNKNOWN -> app.getString(R.string.gear_placeholder)
     }
 
     private fun updateStatusMessage(message: StatusMessage) {
-        _uiState.update { it.copy(statusMessage = message) }
+        _state.update { it.copy(statusMessage = message) }
     }
 
     private fun emitToast(resId: Int, isLong: Boolean) {
@@ -1298,15 +1205,33 @@ class ScannerViewModel(application: Application) : AndroidViewModel(application)
     fun cleanupSession() {
         retryEnabled = false
         connectionJob?.cancel()
+        connectionJob = null
         disconnectJob?.cancel()
+        disconnectJob = null
         demoJob?.cancel()
+        demoJob = null
+        dtcScanRequested = false
+        discoveryScanRequested = false
         releaseWakeLock()
         CanTrafficLogger.stopLogging()
         bluetoothClient.closeBlocking()
         runCatching { notificationManagerCompat.cancel(NOTIFICATION_ID) }
+
+        val savedVin = if (_state.value.isSelectedDeviceDemo) "" else settingsRepository.getSavedVin().orEmpty()
+        _state.update { state ->
+            state.copy(
+                connectionStatus = ConnectionStatus.DISCONNECTED,
+                carConnected = false,
+                isDemoMode = false,
+                statusMessage = StatusMessage.Idle,
+                telemetry = VehicleTelemetry(vin = savedVin),
+                sohTest = SohTestState(),
+                dtcScan = DtcScanState(),
+                discoveryScan = DiscoveryScanState(),
+                logInfo = CanTrafficLogger.getLogInfo(app)
+            )
+        }
     }
 
-    override fun onCleared() {
-        cleanupSession()
-    }
+    // endregion
 }

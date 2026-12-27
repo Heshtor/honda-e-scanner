@@ -3,24 +3,21 @@ package cz.helicode.hondaescanner
 import android.app.Application
 import android.os.Process
 import android.os.SystemClock
-import cz.helicode.hondaescanner.data.bluetooth.BluetoothSerialClient
-import cz.helicode.hondaescanner.data.prefs.SettingsRepository
+import cz.helicode.hondaescanner.data.repository.SettingsRepository
+import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 
+@HiltAndroidApp
 class HondaEApplication : Application() {
 
+    @Inject
     lateinit var settingsRepository: SettingsRepository
-        private set
-
-    lateinit var bluetoothClient: BluetoothSerialClient
-        private set
 
     private var coldStartConsumed = false
 
     override fun onCreate() {
         super.onCreate()
-        settingsRepository = SettingsRepository(this)
         settingsRepository.applySystemNightMode()
-        bluetoothClient = BluetoothSerialClient(this)
     }
 
     /**

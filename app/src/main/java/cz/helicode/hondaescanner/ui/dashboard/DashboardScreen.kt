@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.ui.screens
+package cz.helicode.hondaescanner.ui.dashboard
 
 import android.app.Activity
 import android.content.Intent
@@ -101,9 +101,16 @@ import cz.helicode.hondaescanner.model.StatusMessage
 import cz.helicode.hondaescanner.ui.components.CellVoltagesDialog
 import cz.helicode.hondaescanner.ui.components.DtcDialog
 import cz.helicode.hondaescanner.ui.components.ModuleTempsDialog
+import cz.helicode.hondaescanner.ui.dashboard.tabs.BatteryTab
+import cz.helicode.hondaescanner.ui.dashboard.tabs.OverviewSummaryTab
+import cz.helicode.hondaescanner.ui.dashboard.tabs.PowerTab
+import cz.helicode.hondaescanner.ui.dashboard.tabs.TemperaturesTab
+import cz.helicode.hondaescanner.ui.dashboard.tabs.VehicleTab
+import cz.helicode.hondaescanner.ui.settings.SettingsTab
+import cz.helicode.hondaescanner.ui.settings.SettingsUiState
+import cz.helicode.hondaescanner.ui.sohtest.SohTestTab
+import cz.helicode.hondaescanner.ui.sohtest.SohTestUiState
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
-import cz.helicode.hondaescanner.viewmodel.DashboardTab
-import cz.helicode.hondaescanner.viewmodel.ScannerUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 
@@ -117,8 +124,9 @@ private val TELEMETRY_TABS = listOf(
 
 @Composable
 fun DashboardScreen(
-    uiState: ScannerUiState,
-    themeMode: AppThemeMode,
+    uiState: DashboardUiState,
+    sohTestState: SohTestUiState,
+    settingsState: SettingsUiState,
     onSelectDevice: (BluetoothDeviceItem) -> Unit,
     onRefreshDevices: (Boolean) -> Unit,
     onSohTestBackBlocked: () -> Unit,
@@ -167,7 +175,9 @@ fun DashboardScreen(
         }
     }
 
-    BackHandler(enabled = !isTelemetryTab || uiState.sohTest.isRunning) {
+    val isSohRunning = sohTestState.sohTest.isRunning
+
+    BackHandler(enabled = !isTelemetryTab || isSohRunning) {
         if (!isTelemetryTab) {
             onSelectTab(lastTelemetryTab)
         } else {
@@ -209,9 +219,10 @@ fun DashboardScreen(
                         ) {
                             DeviceSelectorTrigger(
                                 uiState = uiState,
+                                isSohRunning = isSohRunning,
                                 expanded = deviceMenuExpanded,
                                 onToggle = {
-                                    if (uiState.sohTest.isRunning) {
+                                    if (isSohRunning) {
                                         onSohTestDeviceSwitchBlocked()
                                     } else if (deviceMenuExpanded) {
                                         deviceMenuExpanded = false
@@ -224,7 +235,6 @@ fun DashboardScreen(
                         }
 
                     val isSohSelected = uiState.selectedTab == DashboardTab.SOH_TEST
-                    val isSohRunning = uiState.sohTest.isRunning
                     val isSettingsSelected = uiState.selectedTab == DashboardTab.SETTINGS
 
                     Row(
@@ -366,13 +376,12 @@ fun DashboardScreen(
                     }
                 } else when (uiState.selectedTab) {
                     DashboardTab.SOH_TEST -> SohTestTab(
-                        uiState = uiState,
+                        uiState = sohTestState,
                         scrollState = sohTestScrollState,
                         onToggleSohTest = onToggleSohTest
                     )
                     DashboardTab.SETTINGS -> SettingsTab(
-                        uiState = uiState,
-                        themeMode = themeMode,
+                        uiState = settingsState,
                         scrollState = settingsScrollState,
                         onRunDiscoveryScan = onRunDiscoveryScan,
                         onAppVersionTapped = onAppVersionTapped,
@@ -444,7 +453,8 @@ private data class BottomNavItem(
 
 @Composable
 private fun DeviceSelectorTrigger(
-    uiState: ScannerUiState,
+    uiState: DashboardUiState,
+    isSohRunning: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit
 ) {
@@ -485,7 +495,7 @@ private fun DeviceSelectorTrigger(
         Icon(
             imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
             contentDescription = stringResource(R.string.device_selector_cd),
-            tint = if (uiState.sohTest.isRunning) colors.textSecondary.copy(alpha = 0.5f) else colors.accent,
+            tint = if (isSohRunning) colors.textSecondary.copy(alpha = 0.5f) else colors.accent,
             modifier = Modifier.size(20.dp)
         )
     }
@@ -496,7 +506,7 @@ private fun DeviceSelectorDropdownOverlay(
     expanded: Boolean,
     comboBottomPx: Float,
     safeInsets: WindowInsets,
-    uiState: ScannerUiState,
+    uiState: DashboardUiState,
     onDismiss: () -> Unit,
     onSelectDevice: (BluetoothDeviceItem) -> Unit,
     onRefreshDevices: () -> Unit
@@ -775,7 +785,7 @@ private fun TelemetryBottomNavBar(
 
 @Composable
 private fun ConnectionStatusHeader(
-    uiState: ScannerUiState,
+    uiState: DashboardUiState,
     onConnectActionClick: () -> Unit
 ) {
     val colors = HondaTheme.colors

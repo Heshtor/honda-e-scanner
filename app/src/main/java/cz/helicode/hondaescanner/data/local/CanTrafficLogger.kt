@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.data.can
+package cz.helicode.hondaescanner.data.local
 
 import android.content.Context
 import android.net.Uri

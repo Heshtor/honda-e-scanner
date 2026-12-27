@@ -7,7 +7,7 @@ import android.bluetooth.BluetoothSocket
 import android.content.Context
 import android.os.Build
 import android.util.Log
-import cz.helicode.hondaescanner.data.can.CanTrafficLogger
+import cz.helicode.hondaescanner.data.local.CanTrafficLogger
 import cz.helicode.hondaescanner.model.BluetoothDeviceItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex

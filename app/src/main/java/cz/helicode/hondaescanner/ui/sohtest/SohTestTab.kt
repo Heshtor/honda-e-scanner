@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.ui.screens
+package cz.helicode.hondaescanner.ui.sohtest
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -25,12 +25,11 @@ import cz.helicode.hondaescanner.ui.components.HondaActionButton
 import cz.helicode.hondaescanner.ui.components.MetricRow
 import cz.helicode.hondaescanner.ui.components.SectionCard
 import cz.helicode.hondaescanner.ui.theme.HondaTheme
-import cz.helicode.hondaescanner.viewmodel.ScannerUiState
 import java.util.Locale
 
 @Composable
 fun SohTestTab(
-    uiState: ScannerUiState,
+    uiState: SohTestUiState,
     scrollState: ScrollState = rememberScrollState(),
     onToggleSohTest: () -> Unit
 ) {

@@ -1,9 +1,12 @@
-package cz.helicode.hondaescanner.data.update
+package cz.helicode.hondaescanner.data.remote
 
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import cz.helicode.hondaescanner.BuildConfig
+import cz.helicode.hondaescanner.data.remote.dto.AppUpdateInfo
+import cz.helicode.hondaescanner.data.remote.dto.ReleaseAssetCandidate
+import cz.helicode.hondaescanner.data.remote.dto.UpdateCheckResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -15,29 +18,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
 import kotlin.coroutines.coroutineContext
-
-data class AppUpdateInfo(
-    val versionName: String,
-    val tagName: String,
-    val releaseNotes: String,
-    val releaseUrl: String,
-    val apkDownloadUrl: String,
-    val apkFileName: String,
-    val apkSizeBytes: Long
-)
-
-data class ReleaseAssetCandidate(
-    val name: String,
-    val downloadUrl: String,
-    val sizeBytes: Long
-)
-
-data class UpdateCheckResponse(
-    val updateInfo: AppUpdateInfo?,
-    val cachedTag: String? = null,
-    val rawJson: String? = null,
-    val shouldCacheAndCooldown: Boolean = true
-)
 
 object AppUpdateManager {
 

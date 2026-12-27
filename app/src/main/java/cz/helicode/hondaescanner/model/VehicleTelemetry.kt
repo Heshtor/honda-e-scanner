@@ -1,32 +1,5 @@
 package cz.helicode.hondaescanner.model
 
-import androidx.annotation.StringRes
-import java.util.Date
-import java.util.Locale
-
-data class BluetoothDeviceItem(
-    val name: String,
-    val macAddress: String,
-    val isDemo: Boolean = macAddress == DEMO_MAC
-) {
-    companion object {
-        const val DEMO_MAC = "DEMO_MODE"
-        const val DEMO_NAME = "Honda e (Demo)"
-
-        fun demoDevice(): BluetoothDeviceItem = BluetoothDeviceItem(
-            name = DEMO_NAME,
-            macAddress = DEMO_MAC,
-            isDemo = true
-        )
-    }
-}
-
-enum class ConnectionStatus {
-    DISCONNECTED,
-    CONNECTING,
-    CONNECTED
-}
-
 enum class ChargingConnection {
     NC,
     AC,
@@ -40,73 +13,6 @@ enum class DriveGear {
     REVERSE,
     NEUTRAL
 }
-
-enum class AppThemeMode(val prefValue: Int) {
-    // Values match legacy AppCompatDelegate night mode constants for seamless upgrades
-    DARK(2),
-    LIGHT(1),
-    SYSTEM(-1);
-
-    companion object {
-        fun fromPrefValue(mode: Int): AppThemeMode =
-            entries.firstOrNull { it.prefValue == mode } ?: DARK
-    }
-}
-
-enum class AppLanguage(val tag: String) {
-    CZECH("cs"),
-    ENGLISH("en")
-}
-
-data class CanLogInfo(
-    val exists: Boolean = false,
-    val isRecording: Boolean = false,
-    val startDate: Date? = null,
-    val fileSizeBytes: Long = 0L
-) {
-    fun formattedSize(): String = when {
-        fileSizeBytes < 1024 -> "$fileSizeBytes B"
-        fileSizeBytes < 1024 * 1024 -> String.format(Locale.ENGLISH, "%.1f KB", fileSizeBytes / 1024.0)
-        else -> String.format(Locale.ENGLISH, "%.2f MB", fileSizeBytes / (1024.0 * 1024.0))
-    }
-}
-
-data class DiscoveryScanState(
-    val isRunning: Boolean = false,
-    val completedCommands: Int = 0,
-    val totalCommands: Int = 0,
-    val lastHitCount: Int? = null,
-    val lastProbedCount: Int = 0
-)
-
-data class DtcCode(
-    val code: String,
-    val statusByte: Int
-) {
-    val isActive: Boolean
-        get() = (statusByte and 0x01) != 0
-
-    val isPending: Boolean
-        get() = (statusByte and 0x04) != 0
-
-    val isConfirmed: Boolean
-        get() = (statusByte and 0x08) != 0
-}
-
-data class EcuDtcResult(
-    val ecuHex: String,
-    @param:StringRes val ecuNameRes: Int,
-    val dtcs: List<DtcCode> = emptyList(),
-    val responded: Boolean = true
-)
-
-data class DtcScanState(
-    val isScanning: Boolean = false,
-    val completedEcus: Int = 0,
-    val totalEcus: Int = 0,
-    val results: List<EcuDtcResult> = emptyList(),
-    val showDialog: Boolean = false
-)
 
 data class VehicleTelemetry(
     val soc: Double = 0.0,
@@ -221,51 +127,3 @@ data class VehicleTelemetry(
         }
     }
 }
-
-data class SohTestResult(
-    val calculatedSohPct: Double,
-    val cNettoKwh: Double,
-    val deltaSocPct: Double,
-    val startSoc: Double,
-    val stopSoc: Double,
-    val netEnergyKwh: Double,
-    val dischargeKwh: Double,
-    val regenKwh: Double,
-    val canDeltaKm: Int,
-    val startOdo: Int,
-    val stopOdo: Int,
-    val avgConsumptionKwh100km: Double?,
-    val durationMs: Long,
-    val sampleCount: Int
-)
-
-data class SohTestState(
-    val isRunning: Boolean = false,
-    val isStopping: Boolean = false,
-    val showLiveCard: Boolean = false,
-    val elapsedMs: Long = 0L,
-    val sampleCount: Int = 0,
-    val startSoc: Double = 0.0,
-    val stopSoc: Double? = null,
-    val startOdo: Int = 0,
-    val stopOdo: Int? = null,
-    val totalNetEnergyKwh: Double = 0.0,
-    val totalDischargeKwh: Double = 0.0,
-    val totalRegenKwh: Double = 0.0,
-    val result: SohTestResult? = null
-)
-
-sealed interface StatusMessage {
-    data object Idle : StatusMessage
-    data object CanConnecting : StatusMessage
-    data class CanWaiting(val intervalMs: Int) : StatusMessage
-    data class Updated(val timeStr: String) : StatusMessage
-    data class UpdatedDemo(val timeStr: String) : StatusMessage
-    data class CanError(val errorDetail: String?) : StatusMessage
-}
-
-data class ToastEvent(
-    val id: Long = System.nanoTime(),
-    val message: String,
-    val isLong: Boolean = false
-)

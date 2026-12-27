@@ -1,4 +1,4 @@
-package cz.helicode.hondaescanner.data.prefs
+package cz.helicode.hondaescanner.data.repository
 
 import android.app.Activity
 import android.app.LocaleManager
